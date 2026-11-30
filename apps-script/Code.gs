@@ -176,6 +176,7 @@ function setup() {
   knowledgeSheet_();
   qaSheet_();
   qaSummarySheet_();
+  usageSheet_();
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', { muteHttpExceptions: true });
 }
 
@@ -195,7 +196,8 @@ const KB_SHEET = '知識庫';
 const QA_SHEET = '問答記錄';
 const QA_SUMMARY_SHEET = '問題整理';
 const QA_CATEGORIES = ['銷售方案', '報價', '商機評估', '補助', '技術／部署', '案例', '其他'];
-const QA_COLUMNS = ['時間', '帳號', '姓名', '身份別', '分類', '問題摘要', '問題', '回答'];
+const QA_COLUMNS = ['時間', '帳號', '姓名', '身份別', '分類', '問題摘要', '問題', '回答', '模型', '輸入 token', '輸出 token（含思考）', '總 token'];
+const USAGE_SHEET = '用量統計';
 
 function chat_(d, user) {
   const question = String(d.question || '').trim().slice(0, 4000);
@@ -212,8 +214,8 @@ function chat_(d, user) {
   } catch (err) {
     return { ok: false, error: 'llm_error', detail: String(err) };
   }
-  const parsed = parseAnswer_(out);
-  logQuestion_(user, question, parsed);
+  const parsed = parseAnswer_(out.text);
+  logQuestion_(user, question, parsed, out.usage);
   return { ok: true, answer: parsed.answer, category: parsed.category };
 }
 
@@ -258,7 +260,11 @@ function callLlm_(system, messages) {
     });
     const body = JSON.parse(res.getContentText() || '{}');
     if (res.getResponseCode() !== 200) throw new Error('Claude ' + res.getResponseCode() + ': ' + JSON.stringify(body.error || body));
-    return (body.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+    const u = body.usage || {};
+    return {
+      text: (body.content || []).filter(c => c.type === 'text').map(c => c.text).join(''),
+      usage: { model: body.model || '', input: u.input_tokens || 0, output: u.output_tokens || 0 },
+    };
   }
 
   if (geminiKey) {
@@ -276,7 +282,13 @@ function callLlm_(system, messages) {
     const body = JSON.parse(res.getContentText() || '{}');
     if (res.getResponseCode() !== 200) throw new Error('Gemini ' + res.getResponseCode() + ': ' + JSON.stringify(body.error || body));
     const parts = (((body.candidates || [])[0] || {}).content || {}).parts || [];
-    return parts.map(p => p.text || '').join('');
+    const u = body.usageMetadata || {};
+    const outTok = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
+    return {
+      text: parts.filter(p => !p.thought).map(p => p.text || '').join(''),
+      usage: { model: body.modelVersion || model, input: u.promptTokenCount || 0, output: outTok,
+               total: u.totalTokenCount || 0 },
+    };
   }
 
   throw new Error('missing_api_key');
@@ -291,14 +303,17 @@ function parseAnswer_(text) {
   return { answer: String(obj.answer), category: obj.category, topic: String(obj.topic || '').slice(0, 40) };
 }
 
-function logQuestion_(user, question, parsed) {
+function logQuestion_(user, question, parsed, usage) {
+  usage = usage || {};
+  const total = usage.total || ((usage.input || 0) + (usage.output || 0));
   const ts = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
   const safe = v => (/^[=+\-@]/.test(v) ? "'" + v : v);
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     qaSheet_().appendRow([ts, user.email, user.name, user.role, parsed.category,
-      safe(parsed.topic), safe(question), safe(parsed.answer.slice(0, 20000))]);
+      safe(parsed.topic), safe(question), safe(parsed.answer.slice(0, 20000)),
+      usage.model || '', usage.input || 0, usage.output || 0, total]);
   } finally {
     lock.releaseLock();
   }
@@ -315,6 +330,63 @@ function qaSheet_() {
     sh.setColumnWidths(1, 5, 110); sh.setColumnWidth(6, 180); sh.setColumnWidth(7, 320); sh.setColumnWidth(8, 420);
     sh.getRange('G:H').setWrap(true);
   }
+  if (sh.getRange(1, QA_COLUMNS.length).getDisplayValue() !== QA_COLUMNS[QA_COLUMNS.length - 1]) {
+    sh.getRange(1, 1, 1, QA_COLUMNS.length).setValues([QA_COLUMNS])
+      .setFontWeight('bold').setBackground('#0d5e5a').setFontColor('#ffffff');
+  }
+  return sh;
+}
+
+/** 用量統計：依月份、依人加總 token 與估計費用（單價可在分頁上修改）。 */
+function usageSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(USAGE_SHEET);
+  if (sh) return sh;
+  sh = ss.insertSheet(USAGE_SHEET, ss.getNumSheets());
+  const Q = "'" + QA_SHEET + "'";
+  sh.getRange('A1').setValue('AI 助理用量統計（資料來自「問答記錄」分頁）').setFontWeight('bold').setFontSize(13);
+
+  const inputs = [
+    ['統計月份（填該月 1 日）', '=DATE(YEAR(TODAY()),MONTH(TODAY()),1)', 'yyyy-mm'],
+    ['輸入單價（USD／百萬 token）', 0.3, '0.00'],
+    ['輸出單價（USD／百萬 token，含思考）', 2.5, '0.00'],
+    ['匯率（TWD／USD）', 32, '0.0'],
+  ];
+  inputs.forEach((r, i) => {
+    sh.getRange(3 + i, 1).setValue(r[0]);
+    const c = sh.getRange(3 + i, 2);
+    if (String(r[1]).charAt(0) === '=') c.setFormula(r[1]); else c.setValue(r[1]);
+    c.setNumberFormat(r[2]).setFontColor('#0000ff').setBackground('#ffff00');
+  });
+  sh.getRange('C4').setValue('單價請依 Google AI Studio／Gemini API 最新公告修改；免費額度內實際費用為 0，此處為依單價估算的參考值。')
+    .setFontColor('#5d6b69').setFontStyle('italic');
+
+  const top = 9;
+  const head = ['姓名', '身份別', '本月提問數', '本月輸入 token', '本月輸出 token', '本月估計費用（USD）', '本月估計費用（TWD）', '累計提問數', '累計總 token'];
+  sh.getRange(top, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#e1efed');
+  sh.getRange(top + 1, 1).setFormula(`=IFERROR(UNIQUE(FILTER(${Q}!C2:C,${Q}!C2:C<>"")),"")`);
+  const range = col => `${Q}!$${col}:$${col}`;
+  const month = `${range('C')},$A{r},${range('A')},">="&$B$3,${range('A')},"<"&EDATE($B$3,1)`;
+  for (let r = top + 1; r <= top + 40; r++) {
+    const m = month.replace(/\{r\}/g, r);
+    sh.getRange(r, 2).setFormula(`=IF(A${r}="","",IFERROR(INDEX(${range('D')},MATCH(A${r},${range('C')},0)),""))`);
+    sh.getRange(r, 3).setFormula(`=IF(A${r}="","",COUNTIFS(${m}))`);
+    sh.getRange(r, 4).setFormula(`=IF(A${r}="","",SUMIFS(${range('J')},${m}))`);
+    sh.getRange(r, 5).setFormula(`=IF(A${r}="","",SUMIFS(${range('K')},${m}))`);
+    sh.getRange(r, 6).setFormula(`=IF(A${r}="","",(D${r}*$B$4+E${r}*$B$5)/1000000)`);
+    sh.getRange(r, 7).setFormula(`=IF(A${r}="","",F${r}*$B$6)`);
+    sh.getRange(r, 8).setFormula(`=IF(A${r}="","",COUNTIF(${range('C')},A${r}))`);
+    sh.getRange(r, 9).setFormula(`=IF(A${r}="","",SUMIF(${range('C')},A${r},${range('L')}))`);
+  }
+  const tot = top + 41;
+  sh.getRange(tot, 1).setValue('合計').setFontWeight('bold');
+  ['C', 'D', 'E', 'F', 'G', 'H', 'I'].forEach(L => sh.getRange(`${L}${tot}`).setFormula(`=SUM(${L}${top + 1}:${L}${top + 40})`).setFontWeight('bold'));
+  sh.getRange(`D${top + 1}:E${tot}`).setNumberFormat('#,##0');
+  sh.getRange(`I${top + 1}:I${tot}`).setNumberFormat('#,##0');
+  sh.getRange(`F${top + 1}:F${tot}`).setNumberFormat('0.0000');
+  sh.getRange(`G${top + 1}:G${tot}`).setNumberFormat('#,##0.00');
+  sh.setColumnWidth(1, 230); sh.setColumnWidths(2, 8, 130);
+  sh.setFrozenRows(1);
   return sh;
 }
 

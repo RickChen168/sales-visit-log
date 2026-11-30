@@ -37,4 +37,5 @@ GitHub Pages (index.html) ──Google 登入 ID token──▶ Apps Script (app
 
 - 知識來源：試算表「知識庫」分頁（類別｜主題｜內容｜可見對象）。可見對象填「睿思智慧」的列，經銷商看不到。內容直接在試算表增修，下一個提問就會用到。
 - 每次提問都記錄在「問答記錄」分頁；「問題整理」分頁自動統計各業務、各分類的提問數與最近 20 筆提問。
-- AI 金鑰：Apps Script →「專案設定」→「指令碼屬性」新增 `ANTHROPIC_API_KEY`（Claude）或 `GEMINI_API_KEY`（Gemini）擇一。選填 `ANTHROPIC_MODEL`、`GEMINI_MODEL` 指定模型。
+- AI 金鑰：Apps Script →「專案設定」→「指令碼屬性」新增 `GEMINI_API_KEY`（目前使用 Gemini；也支援 `ANTHROPIC_API_KEY`）。選填 `GEMINI_MODEL`、`ANTHROPIC_MODEL` 指定模型。
+- 用量：每次提問的模型與 token 數記在「問答記錄」；「用量統計」分頁依人、依月加總並估算費用（單價、匯率可在分頁上修改）。
