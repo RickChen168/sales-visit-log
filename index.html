@@ -395,7 +395,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     }catch(err){
       wait.remove();
       if(needRelogin(err)) return;
-      const msg = err && err.error==="llm_error" && /missing_api_key/.test(err.detail||"") ? "AI 助理尚未設定 API 金鑰，請聯絡管理者。" : "回答失敗：" + errMsg(err);
+      const msg = err && err.error==="llm_error" ? (/missing_api_key/.test(err.detail||"") ? "AI 助理尚未設定 API 金鑰，請聯絡管理者。" : "AI 服務回應錯誤，請稍後再試。（" + String(err.detail||"").slice(0,160) + "）") : "回答失敗：" + errMsg(err);
       addMsg("bot", msg, { err: true });
       $("chatQ").value = q;
     }finally{ chatBusy = false; $("chatSend").disabled = false; }

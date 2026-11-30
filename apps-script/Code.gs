@@ -189,7 +189,7 @@ function json_(obj) {
  * - 知識來源：試算表「知識庫」分頁（可直接在試算表增修）
  * - 每次提問記錄到「問答記錄」分頁；「問題整理」分頁自動統計
  * - 需要在「專案設定 → 指令碼屬性」設定 ANTHROPIC_API_KEY 或 GEMINI_API_KEY（擇一）
- *   選填：ANTHROPIC_MODEL（預設 claude-sonnet-5-5）、GEMINI_MODEL（預設 gemini-2.5-flash）
+ *   選填：ANTHROPIC_MODEL（預設 claude-sonnet-5-5）、GEMINI_MODEL（預設 gemini-3.8-flash）、GEMINI_THINKING（low／high，預設 low）
  * ===================================================================== */
 
 const KB_SHEET = '知識庫';
@@ -268,7 +268,7 @@ function callLlm_(system, messages) {
   }
 
   if (geminiKey) {
-    const model = props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
+    const model = props.getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
     const res = UrlFetchApp.fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
@@ -276,7 +276,10 @@ function callLlm_(system, messages) {
       payload: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4000 },
+        generationConfig: {
+          responseMimeType: 'application/json', maxOutputTokens: 3000,
+          thinkingConfig: { thinkingLevel: props.getProperty('GEMINI_THINKING') || 'low' },
+        },
       }),
     });
     const body = JSON.parse(res.getContentText() || '{}');
@@ -475,3 +478,16 @@ const KB_SEED = [
   ['夥伴', '經銷商與夥伴分工', '經銷商 Tier 參考：A 型（大型製造）由睿思主導；B 型由 Han 主導，Tier B／C 經銷商可帶案；C、D 型可由 Tier B 經銷商帶案。合作夥伴：雲力橘子（GPU 租用 RTX Pro 6000／B200／B300、資安檢測、需求轉介）、台灣固網（補助提案顧問）、Appier（會員行銷）、精誠資訊（政府業務與日本合作、潛在投資）。分潤方式依個案確認。', '睿思智慧'],
   ['流程', '接案流程', '需求盤點 → 技術評估 → 方案與報價（Rick 確認）→ POC 或 demo 試用 → 簽約（確認範圍、交付、驗收、付款節點）→ 建置與驗收 → 維運。公部門／醫院標案付款常見 10%（簽約）／60%（交付）／30%（驗收後），注意逾期違約金與「不得為中國品牌」等條款。', '全部'],
 ];
+
+
+/** 診斷用：測試 AI 連線與回應時間（不會記錄金鑰）。在編輯器選 testLlm 執行，看執行記錄。 */
+function testLlm() {
+  const t0 = Date.now();
+  const user = { email: 'test', name: 'Rick', role: ROLE_ALL, canSeeAll: true };
+  try {
+    const out = callLlm_(buildSystemPrompt_(user), [{ role: 'user', content: 'Private Hub 怎麼計價？' }]);
+    console.log('OK ' + (Date.now() - t0) + 'ms', JSON.stringify(out.usage), out.text.slice(0, 500));
+  } catch (e) {
+    console.log('ERR ' + (Date.now() - t0) + 'ms', String(e).slice(0, 1500));
+  }
+}
