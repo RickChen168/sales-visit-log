@@ -101,7 +101,7 @@ tr.detail td{background:var(--bg);padding:16px 18px}
 .empty{padding:40px 20px;text-align:center;color:var(--muted)}
 .empty strong{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
 .bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
-/* 專案進度 */
+/* 業務進度 */
 .projs{display:flex;flex-direction:column;gap:10px}
 details.proj{background:var(--surface);border:1px solid var(--line);border-radius:12px}
 details.proj[open]{border-color:var(--accent)}
@@ -192,7 +192,7 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
     <div class="tabs" role="tablist" style="align-self:flex-start">
       <button role="tab" id="tab-form" aria-selected="true" aria-controls="pane-form">填寫記錄</button>
       <button role="tab" id="tab-list" aria-selected="false" aria-controls="pane-list">記錄清單<span class="count" id="tabCount"></span></button>
-      <button role="tab" id="tab-proj" aria-selected="false" aria-controls="pane-proj">專案進度<span class="count" id="projCount"></span></button>
+      <button role="tab" id="tab-proj" aria-selected="false" aria-controls="pane-proj">業務進度<span class="count" id="projCount"></span></button>
     </div>
 
     <section id="pane-form" role="tabpanel" aria-labelledby="tab-form" style="margin-top:16px">
@@ -573,7 +573,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     });
   }
 
-  /* ---------- 專案進度（版本追蹤） ---------- */
+  /* ---------- 業務進度（版本追蹤） ---------- */
   const STAGES = ["初次接觸","需求確認","提案 / 報價","POC 中","議價 / 簽約","成交","暫停 / 流失"];
   const STATUSES = ["待跟進","跟進中","已完成"];
   const openProj = new Set();
