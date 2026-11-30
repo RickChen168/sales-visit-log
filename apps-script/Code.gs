@@ -44,6 +44,7 @@ function doPost(e) {
     if (d.action === 'me')     return json_({ ok: true, user: user });
     if (d.action === 'submit') return json_(submit_(d.record || {}, user));
     if (d.action === 'list')   return json_(list_(user));
+    if (d.action === 'update') return json_(update_(d, user));
     if (d.action === 'chat')   return json_(chat_(d, user));
     return json_({ ok: false, error: 'unknown_action' });
   } catch (err) {
@@ -117,6 +118,9 @@ function submit_(d, user) {
   try {
     const sh = recordsSheet_();
     sh.appendRow(row);
+    const rec = {}; COLUMNS.forEach(([k], j) => rec[k] = row[j]);
+    const tsShown = sh.getRange(sh.getLastRow(), colIndex_('__ts') + 1).getDisplayValue() || ts;   // 跟清單讀到的格式一致
+    versionSheet_().appendRow([ts, rec.company, tsShown, user.name, user.email, '出訪記錄', snapshot_(rec), '']);
   } finally {
     lock.releaseLock();
   }
@@ -140,7 +144,147 @@ function list_(user) {
     if (user.canSeeAll || mine) { rec.mine = mine; out.push(rec); }
   }
   out.reverse();
-  return { ok: true, user: user, records: out };
+  return { ok: true, user: user, records: out, versions: versionsFor_(out) };
+}
+
+/* =====================================================================
+ * 專案版本追蹤
+ * - 專案＝客戶公司。每筆出訪記錄是一個版本；在頁面「專案進度」更新狀態，
+ *   或直接在試算表改「商機階段／跟進狀態／預估金額／下次跟進日期」，都會記到「版本記錄」分頁。
+ * ===================================================================== */
+
+const VERSION_SHEET = '版本記錄';
+const VERSION_COLUMNS = ['時間', '客戶公司', '記錄送出時間', '修改人', 'Email', '來源', '變更內容', '備註'];
+const EDITABLE = ['stage', 'status', 'amount', 'nextDate', 'nextAction'];
+const STATUS_OPTIONS = ['待跟進', '跟進中', '已完成'];
+
+function versionSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(VERSION_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(VERSION_SHEET, ss.getNumSheets());
+    sh.appendRow(VERSION_COLUMNS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, VERSION_COLUMNS.length).setFontWeight('bold');
+    sh.setColumnWidth(7, 420); sh.setColumnWidth(8, 260);
+    sh.getRange('C:C').setNumberFormat('@');   // 記錄送出時間當文字比對
+  }
+  return sh;
+}
+
+/** 出訪記錄送出當下的狀態快照（之後狀態被修改，歷程仍看得到原始值）。 */
+function snapshot_(rec) {
+  const amt = Number(String(rec.amount || '').replace(/[^\d.]/g, ''));
+  return ['商機階段：' + (rec.stage || '—'), '跟進狀態：' + (rec.status || '—'),
+    amt ? '預估金額：' + amt.toLocaleString('en-US') : '',
+    rec.nextDate ? '下次跟進：' + rec.nextDate : ''].filter(Boolean).join('；');
+}
+
+/** 舊記錄補上「出訪記錄」快照（setup 會執行，重複執行不會重複補）。 */
+function backfillVersions_() {
+  const vs = versionSheet_();
+  const have = {};
+  if (vs.getLastRow() > 1) vs.getRange(2, 1, vs.getLastRow() - 1, 6).getDisplayValues()
+    .forEach(v => { if (v[5] === '出訪記錄') have[v[2]] = true; });
+  const values = recordsSheet_().getDataRange().getDisplayValues();
+  const out = [];
+  for (let i = 1; i < values.length; i++) {
+    const rec = {}; COLUMNS.forEach(([k], j) => rec[k] = values[i][j]);
+    if (!rec.__ts || have[rec.__ts] || !String(rec.company).trim()) continue;
+    out.push([rec.__ts, rec.company, rec.__ts, rec.rep, rec.email, '出訪記錄', snapshot_(rec), '']);
+  }
+  if (out.length) vs.getRange(vs.getLastRow() + 1, 1, out.length, out[0].length).setValues(out);
+  return out.length;
+}
+
+function colIndex_(key) { return COLUMNS.findIndex(c => c[0] === key); }
+
+/** 在頁面「專案進度」更新某筆記錄的狀態，並寫一筆版本記錄。 */
+function update_(d, user) {
+  const ts = String(d.ts || '').trim();
+  if (!ts) return { ok: false, error: 'missing', field: 'ts' };
+  const changes = d.changes || {};
+  const note = String(d.note || '').trim().slice(0, 1000);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = recordsSheet_();
+    const values = sh.getDataRange().getDisplayValues();
+    const tsCol = colIndex_('__ts');
+    let rowIdx = -1;
+    for (let i = values.length - 1; i >= 1; i--) if (String(values[i][tsCol]).trim() === ts) { rowIdx = i; break; }
+    if (rowIdx < 0) return { ok: false, error: 'not_found' };
+    const r = values[rowIdx];
+    const email = String(r[colIndex_('email')] || '').toLowerCase();
+    const mine = email ? email === user.email : String(r[colIndex_('rep')]).trim() === user.name;
+    if (!user.canSeeAll && !mine) return { ok: false, error: 'forbidden' };
+
+    const label = {}; COLUMNS.forEach(([k, l]) => label[k] = l);
+    const parts = [];
+    for (const k of EDITABLE) {
+      if (!(k in changes)) continue;
+      let v = String(changes[k] == null ? '' : changes[k]).trim().slice(0, MAX_LEN);
+      if (k === 'status' && v && STATUS_OPTIONS.indexOf(v) < 0) continue;
+      if (/^[=+\-@]/.test(v)) v = "'" + v;
+      const old = String(r[colIndex_(k)] || '');
+      const cmpNew = k === 'amount' ? String(Number(String(v).replace(/[^\d.]/g, '')) || '') : v;
+      const cmpOld = k === 'amount' ? String(Number(old.replace(/[^\d.]/g, '')) || '') : old;
+      if (cmpNew === cmpOld) continue;
+      sh.getRange(rowIdx + 1, colIndex_(k) + 1).setValue(k === 'amount' ? (Number(cmpNew) || '') : v);
+      parts.push(label[k] + '：' + (old || '（空白）') + ' → ' + (v || '（空白）'));
+    }
+    if (!parts.length && !note) return { ok: false, error: 'no_change' };
+    const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+    versionSheet_().appendRow([now, String(r[colIndex_('company')]), ts, user.name, user.email, '頁面更新',
+      parts.join('；') || '（只加註記）', note]);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+}
+
+/** 回傳看得到的記錄相關的版本記錄（狀態更新、試算表修改）。 */
+function versionsFor_(records) {
+  const allowed = {};
+  records.forEach(r => { if (r.__ts) allowed[r.__ts] = r.company; });
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VERSION_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, VERSION_COLUMNS.length).getDisplayValues()
+    .filter(v => v[2] && (v[2] in allowed))
+    .map(v => ({ time: v[0], company: allowed[v[2]] || v[1], ts: v[2], by: v[3], source: v[5], change: v[6], note: v[7] }));
+}
+
+/** 試算表直接修改時也記版本（簡易觸發條件，不需另外設定）。 */
+function onEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    const sh = e.range.getSheet();
+    if (sh.getIndex() !== 1 || e.range.getRow() < 2) return;
+    const cols = {}; EDITABLE.forEach(k => cols[colIndex_(k) + 1] = k);
+    const label = {}; COLUMNS.forEach(([k, l]) => label[k] = l);
+    const rows = e.range.getNumRows(), c0 = e.range.getColumn(), n = e.range.getNumColumns();
+    const single = rows === 1 && n === 1;
+    const out = [];
+    for (let i = 0; i < rows; i++) {
+      const row = e.range.getRow() + i;
+      const parts = [];
+      for (let j = 0; j < n; j++) {
+        const k = cols[c0 + j]; if (!k) continue;
+        const nv = sh.getRange(row, c0 + j).getDisplayValue();
+        const ov = single ? (e.oldValue == null ? '' : String(e.oldValue)) : '?';
+        if (single && ov === nv) continue;
+        parts.push(label[k] + '：' + (ov || '（空白）') + ' → ' + (nv || '（空白）'));
+      }
+      if (!parts.length) continue;
+      const rv = sh.getRange(row, 1, 1, COLUMNS.length).getDisplayValues()[0];
+      let who = '';
+      try { who = (e.user && e.user.getEmail && e.user.getEmail()) || ''; } catch (_) {}
+      out.push([Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss'),
+        rv[colIndex_('company')], rv[colIndex_('__ts')], who ? who.split('@')[0] : '試算表', who, '試算表修改', parts.join('；'), '']);
+    }
+    if (out.length) { const vs = versionSheet_(); vs.getRange(vs.getLastRow() + 1, 1, out.length, out[0].length).setValues(out); }
+  } catch (err) { console.log('onEdit version log failed: ' + err); }
 }
 
 /* ---------- 分頁 ---------- */
@@ -174,6 +318,8 @@ function setup() {
   SpreadsheetApp.getActiveSpreadsheet().setSpreadsheetTimeZone('Asia/Taipei');
   recordsSheet_();
   accountsSheet_();
+  versionSheet_();
+  backfillVersions_();
   knowledgeSheet_();
   qaSheet_();
   qaSummarySheet_();
