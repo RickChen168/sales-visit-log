@@ -28,7 +28,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;padding:0 16px;padding-block:24px 64px}
-.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 h1{font-family:var(--f-display);font-size:28px;margin:0;line-height:1.2;text-wrap:balance}
 .sub{color:var(--muted);font-size:13px;margin:4px 0 0}
@@ -111,6 +111,14 @@ tr.detail td{background:var(--bg);padding:16px 18px}
 .filler{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;font-size:14px;background:var(--accent-soft);border-radius:8px;padding:10px 14px}
 .filler span{color:var(--muted);font-size:13px}
 td.mine-mark{width:6px;padding:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);gap:24px;align-items:start}
+.main-col{min-width:0;display:flex;flex-direction:column}
+.side{position:sticky;top:16px;height:calc(100vh - 140px);min-height:520px;display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.side-head h2{margin:0;font-family:var(--f-display);font-size:17px}
+.side .chat{flex:1;min-height:0}
+.side .chat-log{flex:1;min-height:0;max-height:none;background:var(--bg)}
+@media (max-width:960px){.layout{grid-template-columns:1fr}.side{position:static;height:auto}.side .chat-log{min-height:320px;max-height:60vh}}
 .chat{display:flex;flex-direction:column;gap:12px}
 .chat-log{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:320px;max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
 .msg{max-width:88%;padding:10px 14px;border-radius:12px;line-height:1.65;font-size:14px;overflow-wrap:anywhere}
@@ -123,7 +131,7 @@ td.mine-mark{width:6px;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
 .chip:hover{border-color:var(--accent)}
-.chat-input{display:flex;gap:8px;align-items:flex-end}
+form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;background:none;border:0;border-radius:0;padding:0}
 .chat-input textarea{min-height:52px;max-height:200px;flex:1}
 .chat-note{font-size:12px;color:var(--muted)}
 </style>
@@ -153,11 +161,11 @@ td.mine-mark{width:6px;padding:0}
   </section>
 
   <!-- APP -->
-  <div id="app" hidden>
+  <div id="app" class="layout" hidden>
+   <div class="main-col">
     <div class="tabs" role="tablist" style="align-self:flex-start">
       <button role="tab" id="tab-form" aria-selected="true" aria-controls="pane-form">填寫記錄</button>
       <button role="tab" id="tab-list" aria-selected="false" aria-controls="pane-list">記錄清單<span class="count" id="tabCount"></span></button>
-      <button role="tab" id="tab-chat" aria-selected="false" aria-controls="pane-chat">AI 助理</button>
     </div>
 
     <section id="pane-form" role="tabpanel" aria-labelledby="tab-form" style="margin-top:16px">
@@ -235,7 +243,10 @@ td.mine-mark{width:6px;padding:0}
       </div>
     </section>
 
-    <section id="pane-chat" role="tabpanel" aria-labelledby="tab-chat" hidden style="margin-top:16px">
+   </div>
+
+    <aside id="pane-chat" class="side" aria-label="AI 助理">
+      <div class="side-head"><h2>AI 助理</h2><span class="chat-note">銷售方案・報價・商機評估</span></div>
       <div class="chat">
         <div class="chat-log" id="chatLog" aria-live="polite"></div>
         <div class="chips" id="chatChips">
@@ -245,12 +256,12 @@ td.mine-mark{width:6px;padding:0}
           <button class="chip" type="button" data-fill="1">評估一個商機</button>
         </div>
         <form class="chat-input" id="chatForm">
-          <textarea id="chatQ" placeholder="問銷售方案、報價原則，或貼上客戶狀況請 AI 評估商機。Enter 送出，Shift+Enter 換行。"></textarea>
+          <textarea id="chatQ" placeholder="問方案、報價，或貼上客戶狀況請 AI 評估（Enter 送出）"></textarea>
           <button class="btn primary" type="submit" id="chatSend">送出</button>
         </form>
         <div class="chat-note">回答依據試算表「知識庫」分頁；金額僅供內部參考，正式報價以 Rick 確認為準。你的提問會記錄在試算表，供團隊整理常見問題。</div>
       </div>
-    </section>
+    </aside>
   </div>
 </div>
 
@@ -328,7 +339,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
   }
 
   function enterApp(){
-    $("pane-login").hidden=true; $("app").hidden=false; $("who").hidden=false;
+    $("pane-login").hidden=true; $("app").hidden=false; $("who").hidden=false; initChat();
     $("whoName").textContent = user.name; $("whoRole").textContent = user.role;
     $("fillName").textContent = user.name; $("fillRole").textContent = user.role; $("fillEmail").textContent = user.email;
     $("fRepBox").hidden = !user.canSeeAll; $("fRoleBox").hidden = !user.canSeeAll;
@@ -340,13 +351,11 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
 
   /* ---------- 分頁 ---------- */
   function show(which){
-    ["form","list","chat"].forEach(k=>{ $("tab-"+k).setAttribute("aria-selected", k===which); $("pane-"+k).hidden = k!==which; });
+    ["form","list"].forEach(k=>{ $("tab-"+k).setAttribute("aria-selected", k===which); $("pane-"+k).hidden = k!==which; });
     if(which==="list") loadList();
-    if(which==="chat") initChat();
   }
   $("tab-form").onclick=()=>show("form");
   $("tab-list").onclick=()=>show("list");
-  $("tab-chat").onclick=()=>show("chat");
 
   /* ---------- AI 助理 ---------- */
   let chatHistory = [], chatBusy = false, chatInit = false;
