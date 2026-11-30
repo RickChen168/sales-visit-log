@@ -31,6 +31,7 @@ const COLUMNS = [
   ['nextDate',   '下次跟進日期'],
   ['status',     '跟進狀態'],
   ['email',      '帳號'],
+  ['closeDate',  '預計成交日期'],   // 新欄位加在最後，舊資料欄位不會錯位
 ];
 const REQUIRED = ['visitDate', 'company', 'summary', 'stage'];
 const MAX_LEN = 5000;
@@ -155,7 +156,7 @@ function list_(user) {
 
 const VERSION_SHEET = '版本記錄';
 const VERSION_COLUMNS = ['時間', '客戶公司', '記錄送出時間', '修改人', 'Email', '來源', '變更內容', '備註'];
-const EDITABLE = ['stage', 'status', 'amount', 'nextDate', 'nextAction'];
+const EDITABLE = ['stage', 'status', 'amount', 'closeDate', 'nextDate', 'nextAction'];
 const STATUS_OPTIONS = ['待跟進', '跟進中', '已完成'];
 
 function versionSheet_() {
@@ -177,6 +178,7 @@ function snapshot_(rec) {
   const amt = Number(String(rec.amount || '').replace(/[^\d.]/g, ''));
   return ['商機階段：' + (rec.stage || '—'), '跟進狀態：' + (rec.status || '—'),
     amt ? '預估金額：' + amt.toLocaleString('en-US') : '',
+    rec.closeDate ? '預計成交：' + rec.closeDate : '',
     rec.nextDate ? '下次跟進：' + rec.nextDate : ''].filter(Boolean).join('；');
 }
 

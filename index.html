@@ -231,6 +231,7 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
             <option value="">請選擇</option><option>初次接觸</option><option>需求確認</option><option>提案 / 報價</option><option>POC 中</option><option>議價 / 簽約</option><option>成交</option><option>暫停 / 流失</option>
           </select></div>
         <div class="f"><label for="amount">預估金額（新台幣）</label><input id="amount" type="number" min="0" step="10000" inputmode="numeric" placeholder="例：1200000"></div>
+        <div class="f"><label for="closeDate">預計成交日期</label><input id="closeDate" type="date"></div>
         <div class="f"><label for="nextDate">下次跟進日期</label><input id="nextDate" type="date"></div>
         <div class="f wide"><label for="nextAction">下一步行動</label><input id="nextAction" placeholder="例：週五前寄送報價單與案例簡報"></div>
       </fieldset>
@@ -263,7 +264,7 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
 
         <div class="tablebox">
           <table>
-            <thead><tr><th>出訪日期</th><th>業務</th><th>客戶</th><th>商機階段</th><th style="text-align:right">預估金額</th><th>下次跟進</th><th>跟進狀態</th></tr></thead>
+            <thead><tr><th>出訪日期</th><th>業務</th><th>客戶</th><th>商機階段</th><th style="text-align:right">預估金額</th><th>預計成交</th><th>下次跟進</th><th>跟進狀態</th></tr></thead>
             <tbody id="tbody"></tbody>
           </table>
         </div>
@@ -455,7 +456,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
   $("visitDate").value = todayStr();
   const val = id => $(id).value.trim();
   const radio = n => (document.querySelector('input[name="'+n+'"]:checked')||{}).value||"";
-  function clearForm(){ ["company","contact","title","summary","needs","amount","nextDate","nextAction"].forEach(i=>$(i).value=""); $("stage").value=""; $("industry").value=""; $("mode-1").checked=true; }
+  function clearForm(){ ["company","contact","title","summary","needs","amount","closeDate","nextDate","nextAction"].forEach(i=>$(i).value=""); $("stage").value=""; $("industry").value=""; $("mode-1").checked=true; }
   $("resetBtn").onclick=()=>{ clearForm(); $("toast").textContent=""; };
 
   $("visitForm").addEventListener("submit", async e=>{
@@ -468,7 +469,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       visitDate: val("visitDate"), mode: radio("mode"),
       company: val("company"), contact: val("contact"), title: val("title"), industry: val("industry"),
       summary: val("summary"), needs: val("needs"), stage: stage, amount: val("amount"),
-      nextAction: val("nextAction"), nextDate: val("nextDate"),
+      nextAction: val("nextAction"), nextDate: val("nextDate"), closeDate: val("closeDate"),
       status: (stage==="成交"||stage==="暫停 / 流失") ? "已完成" : "待跟進"
     };
     const btn=$("submitBtn"); btn.disabled=true; t.textContent="送出中…";
@@ -492,7 +493,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     loading=true; $("resultCount").textContent="載入中…";
     try{
       const out = await api("list");
-      records = out.records.map(r=>Object.assign(r,{visitDate:normDate(r.visitDate), nextDate:normDate(r.nextDate)}));
+      records = out.records.map(r=>Object.assign(r,{visitDate:normDate(r.visitDate), nextDate:normDate(r.nextDate), closeDate:normDate(r.closeDate)}));
       versions = out.versions || [];
       render();
     }catch(err){
@@ -543,7 +544,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     renderProjects();
     const tb=$("tbody"); tb.textContent="";
     if(!list.length){
-      const tr=el("tr"), c=el("td","empty"); c.colSpan=7;
+      const tr=el("tr"), c=el("td","empty"); c.colSpan=8;
       if(all.length) c.append(el("strong",null,"沒有符合條件的記錄"),"調整上方的搜尋或篩選條件看看。");
       else c.append(el("strong",null,"還沒有記錄"),"在「填寫記錄」送出第一筆後，就會出現在這裡。");
       tr.append(c); tb.append(tr); return;
@@ -555,6 +556,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       const co=el("td","co",x.company); if(x.contact||x.title) co.append(el("small",null,[x.contact,x.title].filter(Boolean).join(" · "))); tr.append(co);
       const sp=el("td"); sp.append(el("span",pillClass(x.stage),x.stage||"—")); tr.append(sp);
       const am=el("td","mono",x.amount? num(x.amount).toLocaleString("zh-TW"):"—"); am.style.textAlign="right"; tr.append(am);
+      tr.append(el("td","mono", x.closeDate? x.closeDate.replace(/-/g,"/") : "—"));
       tr.append(el("td","mono"+(isDue(x)?" due":""), x.nextDate? x.nextDate.replace(/-/g,"/")+(isDue(x)?" 到期":"") : "—"));
       tr.append(el("td",null,x.status||"—"));
       const toggle=()=>{ openRow = openRow===x.row? null : x.row; render(); };
@@ -562,7 +564,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       tr.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } });
       tb.append(tr);
       if(openRow===x.row){
-        const dr=el("tr","detail"), dc=el("td"); dc.colSpan=7;
+        const dr=el("tr","detail"), dc=el("td"); dc.colSpan=8;
         const g=el("div","dgrid");
         [["會議重點",x.summary],["客戶需求 / 痛點",x.needs],["下一步行動",x.nextAction],["會議形式",x.mode],["產業別",x.industry]].forEach(([h,v])=>{ if(!v) return; const d=el("div"); d.append(el("h4",null,h), el("p",null,v)); g.append(d); });
         dc.append(g);
@@ -601,7 +603,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       p.latest=p.recs[p.recs.length-1];
       const snap={}; p.vers.forEach(v=>{ if(v.source==="出訪記錄") snap[v.ts]=v.change; });
       const items=p.recs.map(x=>({ t:tkey(x.__ts), by:x.rep, src:"出訪記錄",
-        change: snap[x.__ts] || ["商機階段："+(x.stage||"—"),"跟進狀態："+(x.status||"—"), x.amount?"預估金額："+num(x.amount).toLocaleString("zh-TW"):"", x.nextDate?"下次跟進："+x.nextDate.replace(/-/g,"/"):""].filter(Boolean).join("；"),
+        change: snap[x.__ts] || ["商機階段："+(x.stage||"—"),"跟進狀態："+(x.status||"—"), x.amount?"預估金額："+num(x.amount).toLocaleString("zh-TW"):"", x.closeDate?"預計成交："+x.closeDate.replace(/-/g,"/"):"", x.nextDate?"下次跟進："+x.nextDate.replace(/-/g,"/"):""].filter(Boolean).join("；"),
         note:(x.visitDate?"出訪 "+x.visitDate.replace(/-/g,"/")+"：":"")+(x.summary||"") }))
         .concat(p.vers.filter(v=>v.source!=="出訪記錄").map(v=>({ t:tkey(v.time), by:v.by, src:v.source||"狀態更新", change:v.change, note:v.note })));
       items.sort((a,b)=>a.t.localeCompare(b.t)); items.forEach((it,i)=>it.v=i+1);
@@ -631,7 +633,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       const L=p.latest, d=el("details","proj"); d.open=openProj.has(p.name);
       d.addEventListener("toggle",()=>{ d.open?openProj.add(p.name):openProj.delete(p.name); });
       const sm=el("summary");
-      const c=el("div","co",p.name); c.append(el("small",null,[p.reps.join("、"), L.amount? "預估 "+num(L.amount).toLocaleString("zh-TW"):""].filter(Boolean).join(" · "))); sm.append(c);
+      const c=el("div","co",p.name); c.append(el("small",null,[p.reps.join("、"), L.amount? "預估 "+num(L.amount).toLocaleString("zh-TW"):"", L.closeDate? "預計成交 "+L.closeDate.replace(/-/g,"/"):""].filter(Boolean).join(" · "))); sm.append(c);
       const sp=el("span"); sp.append(el("span",pillClass(L.stage),L.stage||"—")); sm.append(sp);
       const stt=el("span","pmeta hide-sm",L.status||"—"); sm.append(stt);
       const vv=el("span","pmeta hide-sm"); vv.append(el("span","vbadge","v"+p.items.length)," "+fmtT(p.updated)); sm.append(vv);
@@ -645,10 +647,11 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       const sStage=el("select"); STAGES.forEach(o=>sStage.append(el("option",null,o))); sStage.value=L.stage||"";
       const sStatus=el("select"); STATUSES.forEach(o=>sStatus.append(el("option",null,o))); if(L.status && !STATUSES.includes(L.status)) sStatus.prepend(el("option",null,L.status)); sStatus.value=L.status||"待跟進";
       const iAmt=el("input"); iAmt.type="number"; iAmt.min="0"; iAmt.step="1000"; iAmt.value=L.amount? num(L.amount):"";
+      const iClose=el("input"); iClose.type="date"; iClose.value=L.closeDate||"";
       const iNext=el("input"); iNext.type="date"; iNext.value=L.nextDate||"";
       const iAct=el("input"); iAct.placeholder="下一步行動"; iAct.value=L.nextAction||"";
       const iNote=el("input"); iNote.placeholder="這次修改的原因或進度說明（選填）";
-      f.append(mk("商機階段",sStage), mk("跟進狀態",sStatus), mk("預估金額",iAmt), mk("下次跟進日期",iNext));
+      f.append(mk("商機階段",sStage), mk("跟進狀態",sStatus), mk("預估金額",iAmt), mk("預計成交日期",iClose), mk("下次跟進日期",iNext));
       const wa=mk("下一步行動",iAct); wa.classList.add("wide"); f.append(wa);
       const wn=mk("備註",iNote); wn.classList.add("wide"); f.append(wn);
       const act=el("div","actions"); const btn=el("button","btn primary sm","儲存為新版本"); btn.type="button"; const msg=el("span","toast");
@@ -656,7 +659,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       btn.onclick=async()=>{
         btn.disabled=true; msg.className="toast"; msg.textContent="儲存中…";
         try{
-          await api("update",{ ts:L.__ts, note:iNote.value.trim(), changes:{ stage:sStage.value, status:sStatus.value, amount:iAmt.value, nextDate:iNext.value, nextAction:iAct.value.trim() } });
+          await api("update",{ ts:L.__ts, note:iNote.value.trim(), changes:{ stage:sStage.value, status:sStatus.value, amount:iAmt.value, closeDate:iClose.value, nextDate:iNext.value, nextAction:iAct.value.trim() } });
           openProj.add(p.name); await loadList(true);
         }catch(err){
           if(needRelogin(err)) return;
