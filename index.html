@@ -111,6 +111,21 @@ tr.detail td{background:var(--bg);padding:16px 18px}
 .filler{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;font-size:14px;background:var(--accent-soft);border-radius:8px;padding:10px 14px}
 .filler span{color:var(--muted);font-size:13px}
 td.mine-mark{width:6px;padding:0}
+.chat{display:flex;flex-direction:column;gap:12px}
+.chat-log{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:320px;max-height:62vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:88%;padding:10px 14px;border-radius:12px;line-height:1.65;font-size:14px;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px;white-space:pre-wrap}
+.msg.bot{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.bot p{margin:0 0 8px}.msg.bot p:last-child{margin:0}
+.msg.bot ul,.msg.bot ol{margin:4px 0 8px;padding-left:20px}
+.msg.bot .cat{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-top:6px}
+.msg.err{border-color:var(--bad);color:var(--bad);background:var(--bad-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chat-input{display:flex;gap:8px;align-items:flex-end}
+.chat-input textarea{min-height:52px;max-height:200px;flex:1}
+.chat-note{font-size:12px;color:var(--muted)}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -142,6 +157,7 @@ td.mine-mark{width:6px;padding:0}
     <div class="tabs" role="tablist" style="align-self:flex-start">
       <button role="tab" id="tab-form" aria-selected="true" aria-controls="pane-form">填寫記錄</button>
       <button role="tab" id="tab-list" aria-selected="false" aria-controls="pane-list">記錄清單<span class="count" id="tabCount"></span></button>
+      <button role="tab" id="tab-chat" aria-selected="false" aria-controls="pane-chat">AI 助理</button>
     </div>
 
     <section id="pane-form" role="tabpanel" aria-labelledby="tab-form" style="margin-top:16px">
@@ -218,6 +234,23 @@ td.mine-mark{width:6px;padding:0}
         </div>
       </div>
     </section>
+
+    <section id="pane-chat" role="tabpanel" aria-labelledby="tab-chat" hidden style="margin-top:16px">
+      <div class="chat">
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <div class="chips" id="chatChips">
+          <button class="chip" type="button" data-q="Private Hub 怎麼計價？客戶要 20 個帳號，第一年大概多少？">Private Hub 怎麼計價？</button>
+          <button class="chip" type="button" data-q="報價單通常要包含哪些項目？第二年的維護費怎麼算？">報價組成與維護費</button>
+          <button class="chip" type="button" data-q="有哪些政府補助可以搭配睿思的方案？什麼樣的客戶符合資格？">可搭配的補助</button>
+          <button class="chip" type="button" data-fill="1">評估一個商機</button>
+        </div>
+        <form class="chat-input" id="chatForm">
+          <textarea id="chatQ" placeholder="問銷售方案、報價原則，或貼上客戶狀況請 AI 評估商機。Enter 送出，Shift+Enter 換行。"></textarea>
+          <button class="btn primary" type="submit" id="chatSend">送出</button>
+        </form>
+        <div class="chat-note">回答依據試算表「知識庫」分頁；金額僅供內部參考，正式報價以 Rick 確認為準。你的提問會記錄在試算表，供團隊整理常見問題。</div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -277,7 +310,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
   }
 
   function signOut(keepMsg){
-    token=""; user=null; records=[]; ssSet("idToken","");
+    token=""; user=null; records=[]; ssSet("idToken",""); chatHistory=[]; chatInit=false; $("chatLog").textContent="";
     try{ google.accounts.id.disableAutoSelect(); }catch(e){}
     $("app").hidden=true; $("who").hidden=true; $("pane-login").hidden=false;
     if(!keepMsg) setStatus("");
@@ -307,13 +340,66 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
 
   /* ---------- 分頁 ---------- */
   function show(which){
-    const f = which==="form";
-    $("tab-form").setAttribute("aria-selected",f); $("tab-list").setAttribute("aria-selected",!f);
-    $("pane-form").hidden=!f; $("pane-list").hidden=f;
-    if(!f) loadList();
+    ["form","list","chat"].forEach(k=>{ $("tab-"+k).setAttribute("aria-selected", k===which); $("pane-"+k).hidden = k!==which; });
+    if(which==="list") loadList();
+    if(which==="chat") initChat();
   }
   $("tab-form").onclick=()=>show("form");
   $("tab-list").onclick=()=>show("list");
+  $("tab-chat").onclick=()=>show("chat");
+
+  /* ---------- AI 助理 ---------- */
+  let chatHistory = [], chatBusy = false, chatInit = false;
+  const escHtml = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function md(text){
+    const lines = escHtml(text).split(/\n/); let html = "", list = null;
+    const inline = t => t.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/`([^`]+)`/g,"<code>$1</code>");
+    const close = () => { if(list){ html += "</"+list+">"; list = null; } };
+    lines.forEach(l => {
+      let m;
+      if((m = l.match(/^\s*[-*•]\s+(.*)$/))){ if(list!=="ul"){ close(); html += "<ul>"; list="ul"; } html += "<li>"+inline(m[1])+"</li>"; }
+      else if((m = l.match(/^\s*\d+[.)、]\s*(.*)$/))){ if(list!=="ol"){ close(); html += "<ol>"; list="ol"; } html += "<li>"+inline(m[1])+"</li>"; }
+      else if(!l.trim()){ close(); }
+      else { close(); html += "<p>"+inline(l.replace(/^#+\s*/,""))+"</p>"; }
+    });
+    close(); return html;
+  }
+  function addMsg(role, text, extra){
+    const d = document.createElement("div"); d.className = "msg " + role + (extra && extra.err ? " err" : "");
+    if(role === "user") d.textContent = text; else d.innerHTML = md(text);
+    if(extra && extra.cat){ const c = document.createElement("span"); c.className = "cat"; c.textContent = extra.cat; d.appendChild(c); }
+    $("chatLog").appendChild(d); $("chatLog").scrollTop = $("chatLog").scrollHeight; return d;
+  }
+  function initChat(){
+    if(chatInit) return; chatInit = true;
+    addMsg("bot", "嗨 " + (user ? user.name : "") + "，我是睿思業務 AI 助理。可以問我：\n- 產品與方案（Private Hub、導入、硬體）\n- 報價組成與級距\n- 補助案搭配\n- 貼上客戶狀況，幫你評估這個商機值不值得接、下一步怎麼走");
+  }
+  const EVAL_TEMPLATE = "請幫我評估這個商機：\n客戶／產業：\n規模（員工、門市或產線）：\n接觸窗口與決策者：\n需求與痛點：\n預算或補助來源：\n部署要求（地端／雲端）：\n時程：\n競爭對手：";
+  $("chatChips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if(!b) return;
+    if(b.dataset.fill){ $("chatQ").value = EVAL_TEMPLATE; $("chatQ").focus(); return; }
+    sendChat(b.dataset.q);
+  });
+  $("chatQ").addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); $("chatForm").requestSubmit(); } });
+  $("chatForm").addEventListener("submit", e => { e.preventDefault(); sendChat($("chatQ").value); });
+  async function sendChat(q){
+    q = String(q||"").trim(); if(!q || chatBusy) return;
+    chatBusy = true; $("chatSend").disabled = true; $("chatQ").value = "";
+    addMsg("user", q);
+    const wait = addMsg("bot", "思考中…");
+    try{
+      const out = await api("chat", { question: q, history: chatHistory.slice(-8) });
+      wait.remove();
+      addMsg("bot", out.answer, { cat: out.category });
+      chatHistory.push({role:"user", content:q}, {role:"assistant", content:out.answer});
+    }catch(err){
+      wait.remove();
+      if(needRelogin(err)) return;
+      const msg = err && err.error==="llm_error" && /missing_api_key/.test(err.detail||"") ? "AI 助理尚未設定 API 金鑰，請聯絡管理者。" : "回答失敗：" + errMsg(err);
+      addMsg("bot", msg, { err: true });
+      $("chatQ").value = q;
+    }finally{ chatBusy = false; $("chatSend").disabled = false; }
+  }
 
   /* ---------- 填寫 ---------- */
   $("visitDate").value = todayStr();
