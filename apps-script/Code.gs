@@ -171,12 +171,14 @@ function accountsSheet_() {
 
 /** 在 Apps Script 編輯器選這個函式按「執行」一次：建立「帳號」分頁並完成授權。 */
 function setup() {
+  SpreadsheetApp.getActiveSpreadsheet().setSpreadsheetTimeZone('Asia/Taipei');
   recordsSheet_();
   accountsSheet_();
   knowledgeSheet_();
   qaSheet_();
   qaSummarySheet_();
   usageSheet_();
+  fixQaFormats_();
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', { muteHttpExceptions: true });
 }
 
@@ -451,6 +453,8 @@ function qaSummarySheet_() {
   [[3, 2], [top, 4 + QA_CATEGORIES.length], [recent + 1, 5]].forEach(([r, w]) =>
     sh.getRange(r, 1, 1, w).setFontWeight('bold').setBackground('#e1efed'));
   sh.setColumnWidth(1, 120); sh.setColumnWidth(4, 140); sh.setColumnWidth(5, 110);
+  sh.getRange(top + 1, 4, 40, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  sh.getRange(recent + 2, 1, 20, 1).setNumberFormat('yyyy-mm-dd hh:mm');
   sh.setFrozenRows(1);
   return sh;
 }
@@ -513,4 +517,13 @@ function listGeminiModels() {
   const names = (body.models || []).filter(x => (x.supportedGenerationMethods || []).indexOf('generateContent') >= 0)
     .map(x => x.name.replace('models/', ''));
   console.log(res.getResponseCode() + ' ' + names.join(', '));
+}
+
+/** 問題整理：時間欄位顯示成日期時間。 */
+function fixQaFormats_() {
+  const sh = qaSummarySheet_();
+  const top = 4 + QA_CATEGORIES.length + 2;
+  sh.getRange(top + 1, 4, 40, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  sh.getRange(top + 45, 1, 20, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  qaSheet_().getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm:ss');
 }
