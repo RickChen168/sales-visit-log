@@ -268,30 +268,42 @@ function callLlm_(system, messages) {
   }
 
   if (geminiKey) {
-    const model = props.getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
-    const res = UrlFetchApp.fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { 'x-goog-api-key': geminiKey },
-      payload: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-        generationConfig: {
-          responseMimeType: 'application/json', maxOutputTokens: 3000,
-          thinkingConfig: { thinkingLevel: props.getProperty('GEMINI_THINKING') || 'low' },
-        },
-      }),
-    });
-    const body = JSON.parse(res.getContentText() || '{}');
-    if (res.getResponseCode() !== 200) throw new Error('Gemini ' + res.getResponseCode() + ': ' + JSON.stringify(body.error || body));
-    const parts = (((body.candidates || [])[0] || {}).content || {}).parts || [];
-    const u = body.usageMetadata || {};
-    const outTok = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
-    return {
-      text: parts.filter(p => !p.thought).map(p => p.text || '').join(''),
-      usage: { model: body.modelVersion || model, input: u.promptTokenCount || 0, output: outTok,
-               total: u.totalTokenCount || 0 },
-    };
+    // 主要模型忙碌（503／429）或下架（404）時，依序改用備援模型
+    const primary = props.getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
+    const models = [primary, 'gemini-flash-latest', 'gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest']
+      .filter((m, i, a) => a.indexOf(m) === i);
+    const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
+    const thinking = props.getProperty('GEMINI_THINKING') || 'low';
+    const errors = [];
+    for (const model of models) {
+      for (const withThinking of [true, false]) {
+        const generationConfig = { responseMimeType: 'application/json', maxOutputTokens: 3000 };
+        if (withThinking) generationConfig.thinkingConfig = { thinkingLevel: thinking };
+        const res = UrlFetchApp.fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+          method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+          headers: { 'x-goog-api-key': geminiKey },
+          payload: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig }),
+        });
+        const code = res.getResponseCode();
+        const body = JSON.parse(res.getContentText() || '{}');
+        if (code === 200) {
+          const parts = (((body.candidates || [])[0] || {}).content || {}).parts || [];
+          const u = body.usageMetadata || {};
+          return {
+            text: parts.filter(p => !p.thought).map(p => p.text || '').join(''),
+            usage: { model: body.modelVersion || model, input: u.promptTokenCount || 0,
+                     output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), total: u.totalTokenCount || 0 },
+          };
+        }
+        const msg = ((body.error || {}).message || '').slice(0, 200);
+        errors.push(model + ' ' + code + ' ' + msg);
+        if (code === 400 && withThinking && /thinking/i.test(msg)) continue;  // 不支援 thinkingLevel → 不帶再試一次
+        if (code === 503 || code === 429 || code === 404 || code === 500) break; // 換下一個模型
+        throw new Error('Gemini ' + code + ': ' + msg);
+      }
+    }
+    throw new Error('Gemini 全部模型暫時無法使用：' + errors.join(' ｜ '));
   }
 
   throw new Error('missing_api_key');
@@ -490,4 +502,15 @@ function testLlm() {
   } catch (e) {
     console.log('ERR ' + (Date.now() - t0) + 'ms', String(e).slice(0, 1500));
   }
+}
+
+/** 診斷用：列出這把金鑰可用的 Gemini 模型。 */
+function listGeminiModels() {
+  const key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',
+    { headers: { 'x-goog-api-key': key }, muteHttpExceptions: true });
+  const body = JSON.parse(res.getContentText() || '{}');
+  const names = (body.models || []).filter(x => (x.supportedGenerationMethods || []).indexOf('generateContent') >= 0)
+    .map(x => x.name.replace('models/', ''));
+  console.log(res.getResponseCode() + ' ' + names.join(', '));
 }
