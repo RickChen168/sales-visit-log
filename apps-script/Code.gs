@@ -44,6 +44,7 @@ function doPost(e) {
     if (d.action === 'me')     return json_({ ok: true, user: user });
     if (d.action === 'submit') return json_(submit_(d.record || {}, user));
     if (d.action === 'list')   return json_(list_(user));
+    if (d.action === 'chat')   return json_(chat_(d, user));
     return json_({ ok: false, error: 'unknown_action' });
   } catch (err) {
     return json_({ ok: false, error: 'server_error', detail: String(err) });
@@ -172,9 +173,233 @@ function accountsSheet_() {
 function setup() {
   recordsSheet_();
   accountsSheet_();
+  knowledgeSheet_();
+  qaSheet_();
+  qaSummarySheet_();
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', { muteHttpExceptions: true });
 }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+
+/* =====================================================================
+ * AI 助理：回答睿思智慧銷售方案、報價原則與接案商機評估
+ * - 知識來源：試算表「知識庫」分頁（可直接在試算表增修）
+ * - 每次提問記錄到「問答記錄」分頁；「問題整理」分頁自動統計
+ * - 需要在「專案設定 → 指令碼屬性」設定 ANTHROPIC_API_KEY 或 GEMINI_API_KEY（擇一）
+ *   選填：ANTHROPIC_MODEL（預設 claude-sonnet-5-5）、GEMINI_MODEL（預設 gemini-2.5-flash）
+ * ===================================================================== */
+
+const KB_SHEET = '知識庫';
+const QA_SHEET = '問答記錄';
+const QA_SUMMARY_SHEET = '問題整理';
+const QA_CATEGORIES = ['銷售方案', '報價', '商機評估', '補助', '技術／部署', '案例', '其他'];
+const QA_COLUMNS = ['時間', '帳號', '姓名', '身份別', '分類', '問題摘要', '問題', '回答'];
+
+function chat_(d, user) {
+  const question = String(d.question || '').trim().slice(0, 4000);
+  if (!question) return { ok: false, error: 'missing', field: 'question' };
+
+  const history = (Array.isArray(d.history) ? d.history : []).slice(-8)
+    .filter(m => m && (m.role === 'user' || m.role === 'assistant') && m.content)
+    .map(m => ({ role: m.role, content: String(m.content).slice(0, 4000) }));
+
+  const system = buildSystemPrompt_(user);
+  let out;
+  try {
+    out = callLlm_(system, history.concat([{ role: 'user', content: question }]));
+  } catch (err) {
+    return { ok: false, error: 'llm_error', detail: String(err) };
+  }
+  const parsed = parseAnswer_(out);
+  logQuestion_(user, question, parsed);
+  return { ok: true, answer: parsed.answer, category: parsed.category };
+}
+
+function buildSystemPrompt_(user) {
+  const kb = knowledgeSheet_().getDataRange().getDisplayValues().slice(1)
+    .filter(r => r[2] && (user.canSeeAll || String(r[3]).trim() !== ROLE_ALL))
+    .map(r => `【${r[0]}｜${r[1]}】${r[2]}`).join('\n');
+  const today = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd');
+
+  return [
+    '你是「睿思智慧（REAS）」的業務 AI 助理，協助業務同仁與經銷商了解睿思的銷售方案、報價原則，並評估接案商機。',
+    `今天是 ${today}。提問者：${user.name}（${user.role}）。`,
+    '',
+    '規則：',
+    '1. 只根據下方「知識庫」回答。知識庫沒有的資訊，直接說「知識庫沒有這項資訊，請向 Rick 確認」，不要自行推測或編造價格、規格、客戶名稱。',
+    '2. 所有金額都是內部參考；回答報價問題時提醒：實際報價以 Rick 最新確認為準，正式報價前請先與 Rick 確認。',
+    '3. 商機評估：依知識庫的「商機評估」準則，輸出【評估結果】（建議推進／先釐清再推進／暫緩，三擇一）、【理由】、【缺少的資訊】、【建議下一步】、【可參考的方案與級距】。資訊不足時，列出要問客戶的問題。',
+    '4. 用繁體中文，口吻像資深業務主管，簡潔、具體、條列。不使用表情符號。',
+    user.canSeeAll ? '' : '5. 提問者是經銷商：不要透露其他客戶的合約金額或內部夥伴分潤資訊。',
+    '',
+    '請只輸出一個 JSON 物件，不要有其他文字：',
+    `{"answer": "給提問者的回答（可用 Markdown 條列）", "category": "${QA_CATEGORIES.join('｜')} 其中之一", "topic": "15 字內的問題摘要"}`,
+    '',
+    '=== 知識庫 ===',
+    kb || '（知識庫目前是空的）',
+  ].join('\n');
+}
+
+function callLlm_(system, messages) {
+  const props = PropertiesService.getScriptProperties();
+  const claudeKey = props.getProperty('ANTHROPIC_API_KEY');
+  const geminiKey = props.getProperty('GEMINI_API_KEY');
+
+  if (claudeKey) {
+    const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-api-key': claudeKey, 'anthropic-version': '2023-06-01' },
+      payload: JSON.stringify({
+        model: props.getProperty('ANTHROPIC_MODEL') || 'claude-sonnet-5-5',
+        max_tokens: 2000, system: system, messages: messages,
+      }),
+    });
+    const body = JSON.parse(res.getContentText() || '{}');
+    if (res.getResponseCode() !== 200) throw new Error('Claude ' + res.getResponseCode() + ': ' + JSON.stringify(body.error || body));
+    return (body.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  }
+
+  if (geminiKey) {
+    const model = props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
+    const res = UrlFetchApp.fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-goog-api-key': geminiKey },
+      payload: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4000 },
+      }),
+    });
+    const body = JSON.parse(res.getContentText() || '{}');
+    if (res.getResponseCode() !== 200) throw new Error('Gemini ' + res.getResponseCode() + ': ' + JSON.stringify(body.error || body));
+    const parts = (((body.candidates || [])[0] || {}).content || {}).parts || [];
+    return parts.map(p => p.text || '').join('');
+  }
+
+  throw new Error('missing_api_key');
+}
+
+function parseAnswer_(text) {
+  let obj = null;
+  const m = String(text || '').match(/\{[\s\S]*\}/);
+  if (m) { try { obj = JSON.parse(m[0]); } catch (e) {} }
+  if (!obj || !obj.answer) obj = { answer: String(text || '').trim() || '（沒有取得回答）', category: '其他', topic: '' };
+  if (QA_CATEGORIES.indexOf(obj.category) < 0) obj.category = '其他';
+  return { answer: String(obj.answer), category: obj.category, topic: String(obj.topic || '').slice(0, 40) };
+}
+
+function logQuestion_(user, question, parsed) {
+  const ts = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+  const safe = v => (/^[=+\-@]/.test(v) ? "'" + v : v);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    qaSheet_().appendRow([ts, user.email, user.name, user.role, parsed.category,
+      safe(parsed.topic), safe(question), safe(parsed.answer.slice(0, 20000))]);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function qaSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(QA_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(QA_SHEET, ss.getNumSheets());
+    sh.appendRow(QA_COLUMNS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, QA_COLUMNS.length).setFontWeight('bold').setBackground('#0d5e5a').setFontColor('#ffffff');
+    sh.setColumnWidths(1, 5, 110); sh.setColumnWidth(6, 180); sh.setColumnWidth(7, 320); sh.setColumnWidth(8, 420);
+    sh.getRange('G:H').setWrap(true);
+  }
+  return sh;
+}
+
+function qaSummarySheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(QA_SUMMARY_SHEET);
+  if (sh) return sh;
+  sh = ss.insertSheet(QA_SUMMARY_SHEET, ss.getNumSheets());
+  const Q = "'" + QA_SHEET + "'";
+  sh.getRange('A1').setValue('各業務提問整理（自動統計，資料來自「問答記錄」分頁）').setFontWeight('bold').setFontSize(13);
+
+  // 依分類統計
+  sh.getRange(3, 1, 1, 2).setValues([['分類', '提問數']]);
+  QA_CATEGORIES.forEach((c, i) => {
+    sh.getRange(4 + i, 1).setValue(c);
+    sh.getRange(4 + i, 2).setFormula(`=COUNTIF(${Q}!E:E,A${4 + i})`);
+  });
+  const tot = 4 + QA_CATEGORIES.length;
+  sh.getRange(tot, 1).setValue('合計').setFontWeight('bold');
+  sh.getRange(tot, 2).setFormula(`=SUM(B4:B${tot - 1})`).setFontWeight('bold');
+
+  // 業務 × 分類（業務名單自動從問答記錄取出）
+  const top = tot + 2;
+  sh.getRange(top, 1).setValue('業務');
+  sh.getRange(top, 2).setValue('身份別');
+  sh.getRange(top, 3).setValue('提問數');
+  sh.getRange(top, 4).setValue('最近提問');
+  QA_CATEGORIES.forEach((c, i) => sh.getRange(top, 5 + i).setValue(c));
+  sh.getRange(top + 1, 1).setFormula(`=IFERROR(UNIQUE(FILTER(${Q}!C2:C,${Q}!C2:C<>"")),"")`);
+  for (let r = top + 1; r <= top + 40; r++) {
+    sh.getRange(r, 2).setFormula(`=IF(A${r}="","",IFERROR(INDEX(${Q}!D:D,MATCH(A${r},${Q}!C:C,0)),""))`);
+    sh.getRange(r, 3).setFormula(`=IF(A${r}="","",COUNTIF(${Q}!C:C,A${r}))`);
+    sh.getRange(r, 4).setFormula(`=IF(A${r}="","",IFERROR(MAXIFS(${Q}!A:A,${Q}!C:C,A${r}),""))`);
+    QA_CATEGORIES.forEach((c, i) => {
+      const col = String.fromCharCode(69 + i); // E..
+      sh.getRange(r, 5 + i).setFormula(`=IF($A${r}="","",COUNTIFS(${Q}!$C:$C,$A${r},${Q}!$E:$E,${col}$${top}))`);
+    });
+  }
+
+  // 最近 20 筆提問
+  const recent = top + 43;
+  sh.getRange(recent, 1).setValue('最近 20 筆提問').setFontWeight('bold');
+  sh.getRange(recent + 1, 1, 1, 5).setValues([['時間', '姓名', '身份別', '分類', '問題摘要']]);
+  sh.getRange(recent + 2, 1).setFormula(
+    `=IFERROR(QUERY(${Q}!A2:F,"select A, C, D, E, F where A is not null order by A desc limit 20",0),"")`);
+
+  [[3, 2], [top, 4 + QA_CATEGORIES.length], [recent + 1, 5]].forEach(([r, w]) =>
+    sh.getRange(r, 1, 1, w).setFontWeight('bold').setBackground('#e1efed'));
+  sh.setColumnWidth(1, 120); sh.setColumnWidth(4, 140); sh.setColumnWidth(5, 110);
+  sh.setFrozenRows(1);
+  return sh;
+}
+
+function knowledgeSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(KB_SHEET);
+  if (sh) return sh;
+  sh = ss.insertSheet(KB_SHEET, ss.getNumSheets());
+  const rows = [['類別', '主題', '內容', '可見對象（全部／睿思智慧）']].concat(KB_SEED);
+  sh.getRange(1, 1, rows.length, 4).setValues(rows);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, 4).setFontWeight('bold').setBackground('#0d5e5a').setFontColor('#ffffff');
+  sh.setColumnWidth(1, 100); sh.setColumnWidth(2, 180); sh.setColumnWidth(3, 640); sh.setColumnWidth(4, 150);
+  sh.getRange('C:C').setWrap(true);
+  return sh;
+}
+
+// 初始知識庫：整理自「業務開發」專案記錄（2026-09～11）。之後請直接在試算表「知識庫」分頁維護。
+const KB_SEED = [
+  ['公司', '睿思智慧簡介', '睿思智慧（REAS）專注企業 AI 與 AI Agent，提供可私有化／地端部署的 AI 平台與客製化 Agentic Workflow。設計原則：AI 提供建議，進貨、調撥、入庫、回寫 ERP 等關鍵動作一律人工確認並留存紀錄；可全地端部署，資料不出客戶環境、不用於模型訓練。已在台灣與日本（福岡、東京）拓展業務。', '全部'],
+  ['產品', 'NeuroSme Private Hub', '私有化 AI 平台（訂閱制），可地端部署。提供企業知識庫、AI 助理與 Agent／Workflow。訂閱單價：每 10 組帳號每月 1 萬元（＝每年 12 萬元），一次繳一年；例：10 組＝12 萬／年、50 組＝60 萬／年。第二年起依實際帳號數調整。', '全部'],
+  ['產品', 'DataHub', '資料整合產品，常與 Private Hub 一起介紹（臺北醫學大學初次接觸時一併介紹）。詳細規格與定價尚未整理進知識庫，報價前請向 Rick 確認。', '全部'],
+  ['產品', '標準套裝 vs 客製開發', '客戶若希望「拿來就用、不需開發時程」，優先提供 Private Hub 標準功能＋demo 帳號試用（例：北醫試用兩週後再談需求）。需要串接 ERP／POS、OCR、多 Agent 流程時，才另外以 SOW 客製開發報價。', '全部'],
+  ['報價', '報價組成', '常見組成：①Private Hub 訂閱（依帳號數）②導入費／教育訓練（一次性，常見 25 萬）③SOW 客製化開發（依需求，一次性）④維護費（第二年起）⑤AI Server 硬體（另計）。實際報價以 Rick 最新確認為準。', '全部'],
+  ['報價', '維護費與續約', '第二年起：授權費（Private Hub 訂閱）＋維護費。維護費有兩種計法：固定年費（例：30 萬／年），或系統總價的 15%／年。公部門與醫院標案常規定第二年續約只收授權費，投標前要確認維護費有寫進報價單或合約。', '全部'],
+  ['報價', 'AI Server 硬體', '硬體另外報價，採購期約 10 週，有價格波動風險。參考：ASUS GX10 約 30 萬元／台；RTX Pro 6000 等級 AI Server 約 190 萬元。報價不含 UPS、備援設備、機房建置；雲端模型使用費另計。客戶若不想先買硬體，可評估向夥伴租用 GPU（需確認是否符合客戶「地端」要求）。', '全部'],
+  ['報價', '案件級距參考（四種客戶原型）', 'A 大型上市製造集團（如錩新型）：Phase1 POC 約 130 萬起，地端 PrivateHub。B 電子零組件代理／買賣商（宇信型）：約 50–80 萬。C 中小模具／精密加工廠（翔一型）：約 300–500 萬。D 百人傳統製造業（翔光型）：約 400–650 萬。級距為業務開發參考，非報價。', '全部'],
+  ['報價', '近期報價實例', '飛裕全球運輸：Private Hub 10 組 12 萬／年＋導入費 25 萬，硬體另計。維康（約 200 門市）：SOW 360 萬＋Private Hub 50 組 60 萬＋教育訓練 25 萬＝第一年 445 萬（含稅，硬體另計約 250 萬），第二年起維護 30 萬＋訂閱。馬偕 AI 輔助篩檢 OCR 投標：297 萬（含稅），第二年約 56.55 萬。MOS 安心食品：軟體 500 萬＋硬體 387 萬，維護 78 萬／年。UDN 聯合線上 POC 30 萬（含稅），正式導入預估 150 萬。', '睿思智慧'],
+  ['案例', '已簽約實績（可對外說明的類型）', '公部門：內政部人民團體章程／理監事簡歷冊 AI 輔助審查比對系統；新北市經發局產業 AI 媒合助手；資策會補助專案。醫療：醫美診所麻醉派班系統。製造：翔光工業九部門 AI 導入；鋁程標準化管理系統。服務：AI 客服機器人。日本：福岡市 AIKM 平台（簽約狀態待確認）。', '全部'],
+  ['案例', '已簽約金額（內部）', '內政部 84 萬；君綺醫美（楹儒國際）76.5 萬；翔光工業 67.665 萬（分三期）；資策會已收第一期 42.5 萬；電通_大金 36 萬；新北經發局 30 萬。茶聚 CHAGE 多店升級補助已核定，睿思分配額待確認。', '睿思智慧'],
+  ['補助', '可搭配的補助方向', '經濟部商業發展署「提升商業服務業營運效能強化韌性計畫（多店升級）」：茶聚案已核定補助 300 萬。資策會數轉院：明年度「千億」計畫（數位應用、淨零轉型等五大主軸）、算力補助（輕量型上限 50 萬）、中小微企業普惠補助。實際名稱、資格、補助比例與收件期程以明年度正式公告為準。', '全部'],
+  ['補助', '補助案篩選條件', '補助案需要有明確的創新或研發要素、可量化效益（人力、時間、成本、產能、良率、能耗），規模也要夠。例：僅三間店、無創新研發的美容業，不符合補助資格，應婉拒。原則是先確認客戶真正要改善什麼，再媒合補助；不要為了補助硬送案（翔光案的結論）。', '全部'],
+  ['商機評估', '評估準則', '依序檢查：①決策者是否明確、是否見過②需求是否具體、能量化效益③預算來源（自籌／補助）與級距④資料是否取得得到（ERP／POS／機台資料、歷史資料建議 ≥2 年）⑤部署要求（地端／雲端、資料不外送）⑥時程與驗收標準是否可議定⑦競爭對手⑧是否有夥伴可協作（顧問、GPU、資安）。全部明確→建議推進；有 2 項以上不明→先釐清再推進；無預算、無決策者或純補助導向→暫緩。', '全部'],
+  ['商機評估', '紅旗（內部經驗）', '①需求延到「簽約後再訪談」才定義：容易卡關或流失（錩新、GoldenChoice 兩案的教訓），簽約前就要寫清楚範圍與交付。②核銷驗收（prototype）與完整系統交付的界線要書面講清楚（青果社）。③辨識正確率、KPI 等驗收門檻要在簽約前議定（馬偕 OCR）。④窗口離職要立即找新窗口。⑤口頭價格多版並存時，報價說明要明載唯一算法。', '全部'],
+  ['商機評估', '競爭對手', 'MaiAgent：MOS 安心食品案二選一，客戶較偏好睿思的 Agentic Workflow。差異化重點：多 Agent 協作流程、地端部署、人工確認機制。', '全部'],
+  ['夥伴', '經銷商與夥伴分工', '經銷商 Tier 參考：A 型（大型製造）由睿思主導；B 型由 Han 主導，Tier B／C 經銷商可帶案；C、D 型可由 Tier B 經銷商帶案。合作夥伴：雲力橘子（GPU 租用 RTX Pro 6000／B200／B300、資安檢測、需求轉介）、台灣固網（補助提案顧問）、Appier（會員行銷）、精誠資訊（政府業務與日本合作、潛在投資）。分潤方式依個案確認。', '睿思智慧'],
+  ['流程', '接案流程', '需求盤點 → 技術評估 → 方案與報價（Rick 確認）→ POC 或 demo 試用 → 簽約（確認範圍、交付、驗收、付款節點）→ 建置與驗收 → 維運。公部門／醫院標案付款常見 10%（簽約）／60%（交付）／30%（驗收後），注意逾期違約金與「不得為中國品牌」等條款。', '全部'],
+];
