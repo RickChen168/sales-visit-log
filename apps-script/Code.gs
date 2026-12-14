@@ -31,8 +31,30 @@ const COLUMNS = [
   ['nextDate',   '下次跟進日期'],
   ['status',     '跟進狀態'],
   ['email',      '帳號'],
-  ['closeDate',  '預計成交日期'],   // 新欄位加在最後，舊資料欄位不會錯位
+  ['closeDate',  '預計成交日期'],   // 新欄位一律加在最後，舊資料欄位不會錯位
+  ['probability','成交機率(%)'],     // 空白＝依商機階段的預設機率
+  ['product',    '產品類別'],
+  ['oneTime',    '一次性收入'],
+  ['arr',        '經常性收入(年)'],
+  ['cost',       '預估成本'],
+  ['budget',     '客戶預算'],
+  ['decisionMaker', '決策者'],
+  ['timeline',   '採購時程'],
+  ['competitors','競爭對手'],
+  ['lostReason', '失單原因'],
 ];
+const NUMERIC = ['amount', 'probability', 'oneTime', 'arr', 'cost'];
+
+/* 商機階段（Sales Pipeline）：名稱與預設成交機率。舊階段名稱會在 setup 時自動轉換。 */
+const STAGES = [
+  ['潛在客戶', 5], ['有效商機', 15], ['需求訪談', 25], ['產品展示', 40], ['方案報價', 50],
+  ['概念驗證 POC', 65], ['商務議價', 80], ['採購簽約', 90], ['成交', 100],
+  ['失單', 0], ['暫緩', 0], ['持續培養', 0],
+];
+const LEGACY_STAGE = {
+  '初次接觸': '有效商機', '需求確認': '需求訪談', '提案 / 報價': '方案報價', 'POC 中': '概念驗證 POC',
+  '議價 / 簽約': '商務議價', '成交': '成交', '暫停 / 流失': '暫緩',
+};
 const REQUIRED = ['visitDate', 'company', 'summary', 'stage'];
 const MAX_LEN = 5000;
 
@@ -47,6 +69,9 @@ function doPost(e) {
     if (d.action === 'list')   return json_(list_(user));
     if (d.action === 'update') return json_(update_(d, user));
     if (d.action === 'chat')   return json_(chat_(d, user));
+    if (d.action === 'crm')    return json_(crm_(user));
+    if (d.action === 'saveAccount') return json_(saveItem_(ACCOUNT_DEF, d.item || {}, user));
+    if (d.action === 'saveContact') return json_(saveItem_(CONTACT_DEF, d.item || {}, user));
     return json_({ ok: false, error: 'unknown_action' });
   } catch (err) {
     return json_({ ok: false, error: 'server_error', detail: String(err) });
@@ -109,7 +134,7 @@ function submit_(d, user) {
   const row = COLUMNS.map(([k]) => {
     if (k in forced) return forced[k];
     let v = String(d[k] == null ? '' : d[k]).slice(0, MAX_LEN);
-    if (k === 'amount') return v === '' ? '' : (Number(v) || '');
+    if (NUMERIC.indexOf(k) >= 0) return v === '' ? '' : (Number(String(v).replace(/[^\d.]/g, '')) || '');
     if (k === 'status' && !v) v = '待跟進';
     if (/^[=+\-@]/.test(v)) v = "'" + v;
     return v;
@@ -122,6 +147,8 @@ function submit_(d, user) {
     const rec = {}; COLUMNS.forEach(([k], j) => rec[k] = row[j]);
     const tsShown = sh.getRange(sh.getLastRow(), colIndex_('__ts') + 1).getDisplayValue() || ts;   // 跟清單讀到的格式一致
     versionSheet_().appendRow([ts, rec.company, tsShown, user.name, user.email, '出訪記錄', snapshot_(rec), '']);
+    ensureAccount_(rec.company, { industry: rec.industry, owner: user.name }, user);
+    if (String(rec.contact || '').trim()) ensureContact_(rec.company, rec.contact, { title: rec.title, lastContact: rec.visitDate }, user);
   } finally {
     lock.releaseLock();
   }
@@ -145,7 +172,8 @@ function list_(user) {
     if (user.canSeeAll || mine) { rec.mine = mine; out.push(rec); }
   }
   out.reverse();
-  return { ok: true, user: user, records: out, versions: versionsFor_(out) };
+  return { ok: true, user: user, records: out, versions: versionsFor_(out), settings: settings_(),
+    stages: STAGES.map(([n, p]) => ({ name: n, prob: p })) };
 }
 
 /* =====================================================================
@@ -156,7 +184,8 @@ function list_(user) {
 
 const VERSION_SHEET = '版本記錄';
 const VERSION_COLUMNS = ['時間', '客戶公司', '記錄送出時間', '修改人', 'Email', '來源', '變更內容', '備註'];
-const EDITABLE = ['stage', 'status', 'amount', 'closeDate', 'nextDate', 'nextAction'];
+const EDITABLE = ['stage', 'status', 'amount', 'closeDate', 'nextDate', 'nextAction',
+  'probability', 'product', 'oneTime', 'arr', 'cost', 'budget', 'decisionMaker', 'timeline', 'competitors', 'lostReason'];
 const STATUS_OPTIONS = ['待跟進', '跟進中', '已完成'];
 
 function versionSheet_() {
@@ -176,8 +205,10 @@ function versionSheet_() {
 /** 出訪記錄送出當下的狀態快照（之後狀態被修改，歷程仍看得到原始值）。 */
 function snapshot_(rec) {
   const amt = Number(String(rec.amount || '').replace(/[^\d.]/g, ''));
+  const prob = String(rec.probability || '').trim();
   return ['商機階段：' + (rec.stage || '—'), '跟進狀態：' + (rec.status || '—'),
     amt ? '預估金額：' + amt.toLocaleString('en-US') : '',
+    prob ? '成交機率：' + prob + '%' : '',
     rec.closeDate ? '預計成交：' + rec.closeDate : '',
     rec.nextDate ? '下次跟進：' + rec.nextDate : ''].filter(Boolean).join('；');
 }
@@ -230,10 +261,11 @@ function update_(d, user) {
       if (k === 'status' && v && STATUS_OPTIONS.indexOf(v) < 0) continue;
       if (/^[=+\-@]/.test(v)) v = "'" + v;
       const old = String(r[colIndex_(k)] || '');
-      const cmpNew = k === 'amount' ? String(Number(String(v).replace(/[^\d.]/g, '')) || '') : v;
-      const cmpOld = k === 'amount' ? String(Number(old.replace(/[^\d.]/g, '')) || '') : old;
+      const isNum = NUMERIC.indexOf(k) >= 0;
+      const cmpNew = isNum ? String(Number(String(v).replace(/[^\d.]/g, '')) || '') : v;
+      const cmpOld = isNum ? String(Number(old.replace(/[^\d.]/g, '')) || '') : old;
       if (cmpNew === cmpOld) continue;
-      sh.getRange(rowIdx + 1, colIndex_(k) + 1).setValue(k === 'amount' ? (Number(cmpNew) || '') : v);
+      sh.getRange(rowIdx + 1, colIndex_(k) + 1).setValue(isNum ? (Number(cmpNew) || '') : v);
       parts.push(label[k] + '：' + (old || '（空白）') + ' → ' + (v || '（空白）'));
     }
     if (!parts.length && !note) return { ok: false, error: 'no_change' };
@@ -295,10 +327,8 @@ function recordsSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheets()[0];
   if (sh.getLastRow() === 0) sh.appendRow(COLUMNS.map(c => c[1]));
-  const last = COLUMNS.length;
-  if (sh.getRange(1, last).getDisplayValue() !== COLUMNS[last - 1][1]) {
-    sh.getRange(1, last).setValue(COLUMNS[last - 1][1]);
-  }
+  const head = sh.getRange(1, 1, 1, COLUMNS.length).getDisplayValues()[0];
+  COLUMNS.forEach(([, label], j) => { if (head[j] !== label && j >= 16) sh.getRange(1, j + 1).setValue(label); });
   return sh;
 }
 
@@ -321,7 +351,12 @@ function setup() {
   recordsSheet_();
   accountsSheet_();
   versionSheet_();
+  migrateStages_();
   backfillVersions_();
+  sheetFor_(ACCOUNT_DEF);
+  sheetFor_(CONTACT_DEF);
+  backfillCrm_();
+  settingsSheet_();
   knowledgeSheet_();
   qaSheet_();
   qaSummarySheet_();
@@ -332,6 +367,193 @@ function setup() {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* =====================================================================
+ * 商機階段轉換、客戶／聯絡人、設定
+ * ===================================================================== */
+
+/** 舊階段名稱轉成新的 Pipeline 階段，每筆轉換都記一筆版本（重複執行不會重複轉）。 */
+function migrateStages_() {
+  const sh = recordsSheet_();
+  const values = sh.getDataRange().getDisplayValues();
+  const col = colIndex_('stage');
+  const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+  const logs = [];
+  for (let i = 1; i < values.length; i++) {
+    const old = String(values[i][col]).trim();
+    const nv = LEGACY_STAGE[old];
+    if (!nv || nv === old) continue;
+    sh.getRange(i + 1, col + 1).setValue(nv);
+    logs.push([now, values[i][colIndex_('company')], values[i][colIndex_('__ts')], '系統', '', '階段轉換',
+      '商機階段：' + old + ' → ' + nv, '改用 9 階段 Sales Pipeline']);
+  }
+  if (logs.length) { const vs = versionSheet_(); vs.getRange(vs.getLastRow() + 1, 1, logs.length, logs[0].length).setValues(logs); }
+  return logs.length;
+}
+
+const ACCOUNT_DEF = {
+  sheet: '客戶', key: 'name',
+  columns: [
+    ['id', '編號'], ['name', '公司名稱'], ['taxId', '統一編號'], ['industry', '產業類別'], ['size', '企業規模'],
+    ['source', '客戶來源'], ['type', '客戶類型'], ['market', '所屬市場'], ['systems', '既有系統'],
+    ['aiLevel', 'AI 成熟度'], ['grade', '客戶等級'], ['owner', '負責業務'], ['website', '官網'],
+    ['note', '備註'], ['createdBy', '建立者'], ['updatedAt', '更新時間'],
+  ],
+};
+const CONTACT_DEF = {
+  sheet: '聯絡人', key: null,
+  columns: [
+    ['id', '編號'], ['company', '公司名稱'], ['name', '姓名'], ['title', '職稱'], ['dept', '部門'],
+    ['email', 'Email'], ['phone', '電話'], ['role', '決策角色'], ['support', '支持程度'],
+    ['relation', '關係程度'], ['lastContact', '最近聯繫日期'], ['note', '備註'],
+    ['createdBy', '建立者'], ['updatedAt', '更新時間'],
+  ],
+};
+
+function sheetFor_(def) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(def.sheet);
+  if (!sh) {
+    sh = ss.insertSheet(def.sheet, ss.getNumSheets());
+    sh.appendRow(def.columns.map(c => c[1]));
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, def.columns.length).setFontWeight('bold');
+    sh.getRange(1, 1, sh.getMaxRows(), def.columns.length).setNumberFormat('@');
+  }
+  return sh;
+}
+
+function readItems_(def) {
+  const sh = sheetFor_(def);
+  const values = sh.getDataRange().getDisplayValues();
+  const out = [];
+  for (let i = 1; i < values.length; i++) {
+    if (!values[i].join('').trim()) continue;
+    const it = { _row: i + 1 };
+    def.columns.forEach(([k], j) => it[k] = values[i][j] == null ? '' : String(values[i][j]));
+    out.push(it);
+  }
+  return out;
+}
+
+const normName_ = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
+const stamp_ = () => Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+
+/** 使用者看得到哪些公司：睿思智慧看全部；經銷商看自己記錄裡的公司、自己負責或建立的客戶。 */
+function visibleCompanies_(user) {
+  if (user.canSeeAll) return null;
+  const set = {};
+  list_(user).records.forEach(r => set[normName_(r.company)] = true);
+  readItems_(ACCOUNT_DEF).forEach(a => {
+    if (a.owner === user.name || a.createdBy === user.email) set[normName_(a.name)] = true;
+  });
+  return set;
+}
+
+function crm_(user) {
+  const vis = visibleCompanies_(user);
+  const ok = name => !vis || vis[normName_(name)];
+  const accounts = readItems_(ACCOUNT_DEF).filter(a => ok(a.name));
+  const contacts = readItems_(CONTACT_DEF).filter(c => ok(c.company));
+  return { ok: true, accounts: accounts, contacts: contacts };
+}
+
+function saveItem_(def, item, user) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = sheetFor_(def);
+    const items = readItems_(def);
+    const id = String(item.id || '').trim();
+    const nameKey = def === ACCOUNT_DEF ? 'name' : 'company';
+    if (!String(item[nameKey] || '').trim()) return { ok: false, error: 'missing', field: nameKey };
+    if (def === CONTACT_DEF && !String(item.name || '').trim()) return { ok: false, error: 'missing', field: 'name' };
+    const vis = visibleCompanies_(user);
+    let cur = id ? items.find(x => x.id === id) : null;
+    if (id && !cur) return { ok: false, error: 'not_found' };
+    if (cur && vis && !vis[normName_(cur[nameKey])]) return { ok: false, error: 'forbidden' };
+    if (def.key && (!cur || normName_(cur[def.key]) !== normName_(item[def.key]))) {
+      if (items.some(x => normName_(x[def.key]) === normName_(item[def.key]))) return { ok: false, error: 'duplicate' };
+    }
+    const row = def.columns.map(([k]) => {
+      if (k === 'id') return cur ? cur.id : Utilities.getUuid().slice(0, 8);
+      if (k === 'createdBy') return cur ? cur.createdBy : user.email;
+      if (k === 'updatedAt') return stamp_();
+      let v = String(item[k] == null ? (cur ? cur[k] : '') : item[k]).trim().slice(0, MAX_LEN);
+      if (/^[=+\-@]/.test(v)) v = "'" + v;
+      return v;
+    });
+    if (cur) sh.getRange(cur._row, 1, 1, row.length).setValues([row]);
+    else sh.appendRow(row);
+    return { ok: true, id: row[0] };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 送出出訪記錄時，客戶不在「客戶」分頁就自動建立。 */
+function ensureAccount_(company, extra, user) {
+  if (!normName_(company)) return;
+  const items = readItems_(ACCOUNT_DEF);
+  if (items.some(a => normName_(a.name) === normName_(company))) return;
+  const row = ACCOUNT_DEF.columns.map(([k]) => k === 'id' ? Utilities.getUuid().slice(0, 8)
+    : k === 'name' ? String(company).trim() : k === 'createdBy' ? (user ? user.email : '系統')
+    : k === 'updatedAt' ? stamp_() : String((extra || {})[k] || ''));
+  sheetFor_(ACCOUNT_DEF).appendRow(row);
+}
+
+/** 送出出訪記錄時，拜訪對象不在「聯絡人」分頁就自動建立；已存在就更新最近聯繫日期。 */
+function ensureContact_(company, name, extra, user) {
+  const sh = sheetFor_(CONTACT_DEF);
+  const items = readItems_(CONTACT_DEF);
+  const hit = items.find(c => normName_(c.company) === normName_(company) && normName_(c.name) === normName_(name));
+  const lc = CONTACT_DEF.columns.findIndex(c => c[0] === 'lastContact') + 1;
+  if (hit) {
+    if ((extra || {}).lastContact && String(extra.lastContact) > String(hit.lastContact || '')) sh.getRange(hit._row, lc).setValue(extra.lastContact);
+    return;
+  }
+  const row = CONTACT_DEF.columns.map(([k]) => k === 'id' ? Utilities.getUuid().slice(0, 8)
+    : k === 'company' ? String(company).trim() : k === 'name' ? String(name).trim()
+    : k === 'createdBy' ? (user ? user.email : '系統') : k === 'updatedAt' ? stamp_() : String((extra || {})[k] || ''));
+  sh.appendRow(row);
+}
+
+/** 用既有出訪記錄補建客戶與聯絡人（setup 會執行，重複執行不會重複建立）。 */
+function backfillCrm_() {
+  const recs = recordsSheet_().getDataRange().getDisplayValues().slice(1);
+  recs.forEach(r => {
+    const rec = {}; COLUMNS.forEach(([k], j) => rec[k] = r[j]);
+    if (!normName_(rec.company)) return;
+    ensureAccount_(rec.company, { industry: rec.industry, owner: rec.rep }, null);
+    if (normName_(rec.contact)) ensureContact_(rec.company, rec.contact, { title: rec.title, lastContact: rec.visitDate }, null);
+  });
+}
+
+const SETTINGS_SHEET = '設定';
+const SETTINGS_SEED = [
+  ['年度營收目標', '', '戰情室的年度目標（新台幣，例：60000000）。空白＝不顯示達成率'],
+  ['停滯天數', '14', '商機超過幾天沒有更新就列為「停滯」'],
+];
+function settingsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SETTINGS_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SETTINGS_SHEET, ss.getNumSheets());
+    sh.appendRow(['項目', '值', '說明']);
+    SETTINGS_SEED.forEach(r => sh.appendRow(r));
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, 3).setFontWeight('bold');
+    sh.setColumnWidth(3, 420);
+  }
+  return sh;
+}
+function settings_() {
+  const out = {};
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTINGS_SHEET);
+  if (!sh) return out;
+  sh.getDataRange().getDisplayValues().slice(1).forEach(r => { if (r[0]) out[String(r[0]).trim()] = String(r[1]).trim(); });
+  return out;
 }
 
 /* =====================================================================
@@ -380,7 +602,7 @@ function buildSystemPrompt_(user) {
     `今天是 ${today}。提問者：${user.name}（${user.role}）。`,
     '',
     '規則：',
-    '1. 只根據下方「知識庫」回答。知識庫沒有的資訊，直接說「知識庫沒有這項資訊，請向 Rick 確認」，不要自行推測或編造價格、規格、客戶名稱。',
+    '1. 只根據下方「知識庫」，以及提問者在問題中提供的 CRM 數據回答。知識庫沒有的資訊，直接說「知識庫沒有這項資訊，請向 Rick 確認」，不要自行推測或編造價格、規格、客戶名稱。',
     '2. 所有金額都是內部參考；回答報價問題時提醒：實際報價以 Rick 最新確認為準，正式報價前請先與 Rick 確認。',
     '3. 商機評估：依知識庫的「商機評估」準則，輸出【評估結果】（建議推進／先釐清再推進／暫緩，三擇一）、【理由】、【缺少的資訊】、【建議下一步】、【可參考的方案與級距】。資訊不足時，列出要問客戶的問題。',
     '4. 用繁體中文，口吻像資深業務主管，簡潔、具體、條列。不使用表情符號。',

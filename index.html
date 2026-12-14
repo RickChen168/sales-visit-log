@@ -160,6 +160,89 @@ td.mine-mark{width:6px;padding:0}
 form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;background:none;border:0;border-radius:0;padding:0}
 .chat-input textarea{min-height:52px;max-height:200px;flex:1}
 .chat-note{font-size:12px;color:var(--muted)}
+.tabs{flex-wrap:wrap}
+/* 戰情室 */
+.dash{display:flex;flex-direction:column;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:20px}}
+.panels.three{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:0}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-family:var(--f-mono);font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.3}
+.kpi .s{font-size:12px;color:var(--muted)}
+.kpi.hero{border-color:var(--accent)}
+.kpi.alert .v{color:var(--bad)}
+.meter{height:6px;border-radius:999px;background:var(--bg);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.panel h3{margin:0;font-size:14px;font-weight:700}
+.panel .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel .ph span{font-size:12px;color:var(--muted)}
+.hbars{display:flex;flex-direction:column;gap:7px}
+.hbar{display:grid;grid-template-columns:minmax(76px,104px) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}
+.hbar .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar .lab small{color:var(--muted);font-family:var(--f-mono);margin-left:4px}
+.hbar .track{height:16px;background:var(--bg);border-radius:4px;overflow:hidden;position:relative}
+.hbar .track i{position:absolute;left:0;top:0;bottom:0;background:var(--accent-soft);border-right:2px solid var(--accent)}
+.hbar .track b{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+.hbar .val{font-family:var(--f-mono);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:78px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.vbars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:150px;border-bottom:1px solid var(--line);padding-top:16px}
+.vbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.vbar .col{width:70%;max-width:44px;background:var(--accent);border-radius:4px 4px 0 0;min-height:1px}
+.vbar .n{font-family:var(--f-mono);font-size:11px;color:var(--ink);white-space:nowrap}
+.vlabels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;font-size:12px;color:var(--muted);text-align:center}
+.alist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.alist li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:13px;cursor:pointer}
+.alist li:first-child{border-top:0}
+.alist li:hover .nm{color:var(--accent);text-decoration:underline}
+.alist .nm{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alist .mt{color:var(--muted);white-space:nowrap;font-family:var(--f-mono);font-size:12px}
+.alist .none{cursor:default;color:var(--muted)}
+.brief{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:10px;padding:12px 16px;font-size:14px}
+/* 看板 */
+.board{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}
+.bcol{flex:0 0 220px;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;max-height:70vh}
+.bcol.over{border-color:var(--accent);background:var(--accent-soft)}
+.bcol.parked{opacity:.85}
+.bhead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.bhead .t{display:flex;justify-content:space-between;gap:6px;font-weight:700;font-size:14px}
+.bhead .t span{font-family:var(--f-mono);font-weight:400;font-size:12px;color:var(--muted)}
+.bhead .m{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.bcards{padding:8px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:60px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:13px;cursor:grab;display:flex;flex-direction:column;gap:3px}
+.card:hover{border-color:var(--accent)}
+.card.dragging{opacity:.4}
+.card .cn{font-weight:700;overflow-wrap:anywhere}
+.card .cm{color:var(--muted);font-size:12px;display:flex;flex-wrap:wrap;gap:2px 8px}
+.card .ca{font-family:var(--f-mono);font-size:12px}
+.flag{font-size:11px;border-radius:999px;padding:0 7px;align-self:flex-start}
+.flag.stale{background:var(--warn-soft);color:var(--warn)}
+.flag.due{background:var(--bad-soft);color:var(--bad)}
+.card select{display:none;margin-top:4px;padding:3px 6px;font-size:12px;background:var(--surface)}
+@media (hover:none){.card select{display:block}.card{cursor:pointer}}
+.bempty{font-size:12px;color:var(--muted);text-align:center;padding:10px 0}
+/* 商機細節欄位 */
+details.more{border:1px dashed var(--line);border-radius:10px;padding:10px 14px}
+details.more>summary{cursor:pointer;font-size:13px;font-weight:500;color:var(--accent)}
+details.more[open]>summary{margin-bottom:12px}
+.calc{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px;align-items:end}
+.grid2 .f.wide{grid-column:1/-1}
+.grid2 input,.grid2 select,.grid2 textarea{padding:7px 10px;font-size:14px}
+/* 客戶 */
+.clist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.clist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px dashed var(--line);font-size:14px}
+.clist li:first-child{border-top:0}
+.clist .cmeta{font-size:12px;color:var(--muted)}
+.clist .cact{grid-row:1/3;grid-column:2;align-self:center}
+.sec{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.sec>*{max-width:100%}
+.sec .grid2,.sec .clist,.sec .alist,.sec .edit{align-self:stretch}
+.sec h4{margin:0;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.04em}
+.edit{background:var(--bg);border-radius:10px;padding:12px}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -190,12 +273,45 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
   <div id="app" class="layout" hidden>
    <div class="main-col">
     <div class="tabs" role="tablist" style="align-self:flex-start">
-      <button role="tab" id="tab-form" aria-selected="true" aria-controls="pane-form">填寫記錄</button>
+      <button role="tab" id="tab-dash" aria-selected="true" aria-controls="pane-dash">戰情室</button>
+      <button role="tab" id="tab-form" aria-selected="false" aria-controls="pane-form">填寫記錄</button>
       <button role="tab" id="tab-list" aria-selected="false" aria-controls="pane-list">記錄清單<span class="count" id="tabCount"></span></button>
+      <button role="tab" id="tab-board" aria-selected="false" aria-controls="pane-board">Pipeline 看板</button>
       <button role="tab" id="tab-proj" aria-selected="false" aria-controls="pane-proj">業務進度<span class="count" id="projCount"></span></button>
+      <button role="tab" id="tab-crm" aria-selected="false" aria-controls="pane-crm">客戶與聯絡人<span class="count" id="crmCount"></span></button>
     </div>
 
-    <section id="pane-form" role="tabpanel" aria-labelledby="tab-form" style="margin-top:16px">
+    <section id="pane-dash" role="tabpanel" aria-labelledby="tab-dash" style="margin-top:16px">
+      <div class="dash">
+        <div class="brief"><span id="dashNote">載入中…</span><button class="btn sm" type="button" id="briefBtn">請 AI 產生今日業務摘要</button></div>
+        <div class="kpis">
+          <div class="kpi hero"><div class="k">未結商機總金額</div><div class="v" id="kPipe">—</div><div class="s" id="kPipeN"></div></div>
+          <div class="kpi hero"><div class="k">加權預估商機</div><div class="v" id="kWeighted">—</div><div class="s">金額 × 成交機率</div></div>
+          <div class="kpi"><div class="k" id="kWonLabel">今年成交金額</div><div class="v" id="kWon">—</div><div class="s" id="kTarget"></div><div class="meter" id="kMeter" hidden><i></i></div></div>
+          <div class="kpi"><div class="k">成交率</div><div class="v" id="kRate">—</div><div class="s" id="kRateS"></div></div>
+          <div class="kpi"><div class="k">平均銷售週期</div><div class="v" id="kCycle">—</div><div class="s">首次出訪到成交</div></div>
+          <div class="kpi" id="kStaleBox"><div class="k">停滯商機</div><div class="v" id="kStale">0</div><div class="s" id="kStaleS"></div></div>
+        </div>
+        <div class="panels">
+          <div class="panel"><div class="ph"><h3>Pipeline 各階段</h3><span>未結商機・依目前階段</span></div>
+            <div class="legend"><span><i style="background:var(--accent-soft);border:1px solid var(--accent)"></i>預估金額</span><span><i style="background:var(--accent)"></i>加權金額</span></div>
+            <div class="hbars" id="chStage"></div></div>
+          <div class="panel"><div class="ph"><h3>預計成交月份</h3><span>加權金額・未來 6 個月</span></div>
+            <div class="vbars" id="chMonth"></div><div class="vlabels" id="chMonthL"></div><div class="hint" id="chMonthNote"></div></div>
+          <div class="panel"><div class="ph"><h3>產業分布</h3><span>未結商機預估金額</span></div><div class="hbars" id="chInd"></div></div>
+          <div class="panel"><div class="ph"><h3>業務別</h3><span>未結商機・加權金額</span></div>
+            <div class="legend"><span><i style="background:var(--accent-soft);border:1px solid var(--accent)"></i>預估金額</span><span><i style="background:var(--accent)"></i>加權金額</span></div>
+            <div class="hbars" id="chRep"></div></div>
+        </div>
+        <div class="panels three">
+          <div class="panel"><div class="ph"><h3>停滯商機</h3><span id="staleHint"></span></div><ul class="alist" id="lsStale"></ul></div>
+          <div class="panel"><div class="ph"><h3>已到期待跟進</h3><span>下次跟進日已過</span></div><ul class="alist" id="lsDue"></ul></div>
+          <div class="panel"><div class="ph"><h3>本月預計成交</h3><span>依預計成交日期</span></div><ul class="alist" id="lsMonth"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pane-form" role="tabpanel" aria-labelledby="tab-form" hidden style="margin-top:16px">
       <form id="visitForm" novalidate>
         <fieldset>
           <legend>基本資訊</legend>
@@ -214,7 +330,7 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
         <div class="f"><label for="contact">拜訪對象</label><input id="contact" placeholder="姓名"></div>
         <div class="f"><label for="title">職稱 / 部門</label><input id="title" placeholder="例：IT 處長"></div>
         <div class="f"><label for="industry">產業別</label>
-          <select id="industry"><option value="">—</option><option>製造業</option><option>金融保險</option><option>零售 / 電商</option><option>科技 / 半導體</option><option>醫療 / 生技</option><option>政府 / 公部門</option><option>服務業</option><option>其他</option></select></div>
+          <select id="industry"><option value="">—</option><option>製造業</option><option>金融保險</option><option>零售 / 電商</option><option>餐飲</option><option>科技 / 半導體</option><option>醫療 / 生技</option><option>政府 / 公部門</option><option>服務業</option><option>其他</option></select></div>
       </fieldset>
 
       <fieldset>
@@ -226,13 +342,12 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
       <fieldset>
         <legend>商機與跟進</legend>
         <div class="f"><label for="stage">商機階段<span class="req">*</span></label>
-          <select id="stage" required>
-            <option value="">請選擇</option><option>初次接觸</option><option>需求確認</option><option>提案 / 報價</option><option>POC 中</option><option>議價 / 簽約</option><option>成交</option><option>暫停 / 流失</option>
-          </select></div>
-        <div class="f"><label for="amount">預估金額（新台幣）</label><input id="amount" type="number" min="0" step="10000" inputmode="numeric" placeholder="例：1200000"></div>
+          <select id="stage" required data-stages="1"><option value="">請選擇</option></select></div>
+        <div class="f"><label for="amount">預估合約金額（新台幣）</label><input id="amount" type="number" min="0" step="10000" inputmode="numeric" placeholder="例：1200000"></div>
         <div class="f"><label for="closeDate">預計成交日期</label><input id="closeDate" type="date"></div>
         <div class="f"><label for="nextDate">下次跟進日期</label><input id="nextDate" type="date"></div>
         <div class="f wide"><label for="nextAction">下一步行動</label><input id="nextAction" placeholder="例：週五前寄送報價單與案例簡報"></div>
+        <div class="f wide"><details class="more" id="formMore"><summary>商機細節（選填）：成交機率、產品、收入結構、成本、BANT、競爭對手</summary><div id="formExtra"></div></details></div>
       </fieldset>
         <div class="actions">
           <button class="btn primary" type="submit" id="submitBtn">送出記錄</button>
@@ -248,14 +363,14 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
           <div class="stat"><div class="k" id="stCountLabel">記錄筆數</div><div class="v" id="stCount">0</div></div>
           <div class="stat"><div class="k">本月出訪</div><div class="v" id="stMonth">0</div></div>
           <div class="stat" id="stDueBox"><div class="k">已到期待跟進</div><div class="v" id="stDue">0</div></div>
-          <div class="stat"><div class="k">進行中商機預估金額</div><div class="v" id="stPipe">0</div></div>
+          <div class="stat"><div class="k">未結商機預估金額</div><div class="v" id="stPipe">0</div></div>
         </div>
 
         <div class="filters">
           <div class="f q"><label for="q">搜尋</label><input id="q" type="search" placeholder="公司、聯絡人、內容關鍵字"></div>
           <div class="f" id="fRepBox" hidden><label for="fRep">業務</label><select id="fRep"><option value="">全部業務</option></select></div>
           <div class="f" id="fRoleBox" hidden><label for="fRole">身份別</label><select id="fRole"><option value="">全部</option><option>睿思智慧</option><option>經銷商</option></select></div>
-          <div class="f"><label for="fStage">商機階段</label><select id="fStage"><option value="">全部</option><option>初次接觸</option><option>需求確認</option><option>提案 / 報價</option><option>POC 中</option><option>議價 / 簽約</option><option>成交</option><option>暫停 / 流失</option></select></div>
+          <div class="f"><label for="fStage">商機階段</label><select id="fStage" data-stages="1"><option value="">全部</option></select></div>
           <div class="f"><label for="fRange">期間</label><select id="fRange"><option value="">全部</option><option value="week">本週</option><option value="month">本月</option><option value="due">已到期待跟進</option></select></div>
         </div>
 
@@ -263,7 +378,7 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
 
         <div class="tablebox">
           <table>
-            <thead><tr><th>出訪日期</th><th>業務</th><th>客戶</th><th>商機階段</th><th style="text-align:right">預估金額</th><th>預計成交</th><th>下次跟進</th><th>跟進狀態</th></tr></thead>
+            <thead><tr><th>出訪日期</th><th>業務</th><th>客戶</th><th>商機階段</th><th style="text-align:right">預估金額</th><th style="text-align:right">機率</th><th>預計成交</th><th>下次跟進</th><th>跟進狀態</th></tr></thead>
             <tbody id="tbody"></tbody>
           </table>
         </div>
@@ -274,11 +389,37 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
       <div class="wrap" style="gap:14px">
         <div class="filters">
           <div class="f q"><label for="pq">搜尋專案</label><input id="pq" type="search" placeholder="客戶公司、業務"></div>
-          <div class="f"><label for="pStage">目前階段</label><select id="pStage"><option value="">全部</option><option>初次接觸</option><option>需求確認</option><option>提案 / 報價</option><option>POC 中</option><option>議價 / 簽約</option><option>成交</option><option>暫停 / 流失</option></select></div>
+          <div class="f"><label for="pStage">目前階段</label><select id="pStage" data-stages="1"><option value="">全部</option></select></div>
           <div class="f"><label for="pStatus">跟進狀態</label><select id="pStatus"><option value="">全部</option><option>待跟進</option><option>跟進中</option><option>已完成</option></select></div>
         </div>
         <div class="bar"><span id="projResult"></span><span>點專案展開：更新狀態、查看版本歷程</span></div>
         <div class="projs" id="projs"></div>
+      </div>
+    </section>
+
+    <section id="pane-board" role="tabpanel" aria-labelledby="tab-board" hidden style="margin-top:16px">
+      <div class="wrap" style="gap:14px">
+        <div class="filters">
+          <div class="f q"><label for="bq">搜尋</label><input id="bq" type="search" placeholder="客戶公司"></div>
+          <div class="f" id="bRepBox" hidden><label for="bRep">業務</label><select id="bRep"><option value="">全部業務</option></select></div>
+          <div class="f"><label for="bShow">顯示</label><select id="bShow"><option value="open">進行中＋成交</option><option value="all">全部（含失單、暫緩、持續培養）</option></select></div>
+        </div>
+        <div class="bar"><span id="boardSum"></span><span class="toast" id="boardToast" role="status"></span></div>
+        <div class="board" id="board"></div>
+        <div class="hint">把卡片拖到其他欄就會更新商機階段，並存成一個新版本；成交機率會改用新階段的預設值。手機上用卡片下方的選單移動。點卡片可到「業務進度」查看與編輯。</div>
+      </div>
+    </section>
+
+    <section id="pane-crm" role="tabpanel" aria-labelledby="tab-crm" hidden style="margin-top:16px">
+      <div class="wrap" style="gap:14px">
+        <div class="filters">
+          <div class="f q"><label for="cq">搜尋客戶</label><input id="cq" type="search" placeholder="公司、聯絡人、負責業務"></div>
+          <div class="f"><label for="cGrade">客戶等級</label><select id="cGrade"><option value="">全部</option><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+          <div class="f"><label for="cType">客戶類型</label><select id="cType"><option value="">全部</option><option>直客</option><option>SI</option><option>經銷商</option><option>策略夥伴</option></select></div>
+        </div>
+        <div class="bar"><span id="crmResult"></span><button class="btn sm primary" type="button" id="newAccBtn">新增客戶</button></div>
+        <div id="newAccBox" hidden></div>
+        <div class="projs" id="accs"></div>
       </div>
     </section>
    </div>
@@ -343,6 +484,8 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     auth_required: () => "請先登入。",
     forbidden: () => "你沒有權限修改這筆記錄。",
     not_found: () => "找不到這筆記錄，可能已在試算表被刪除，請重新整理。",
+    duplicate: () => "已經有同名的客戶，請直接編輯那一筆。",
+    missing: e => "請填寫必填欄位。",
     missing_client_id: () => "系統尚未完成登入設定（缺少 OAuth 用戶端 ID），請聯絡管理者。",
   };
   function errMsg(e){ return (ERR[e&&e.error]||(()=>"連線失敗，請稍後再試。"))(e||{}); }
@@ -361,7 +504,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
   }
 
   function signOut(keepMsg){
-    token=""; user=null; records=[]; ssSet("idToken",""); chatHistory=[]; chatInit=false; $("chatLog").textContent="";
+    token=""; user=null; records=[]; crm=null; ssSet("idToken",""); chatHistory=[]; chatInit=false; $("chatLog").textContent="";
     try{ google.accounts.id.disableAutoSelect(); }catch(e){}
     $("app").hidden=true; $("who").hidden=true; $("pane-login").hidden=false;
     if(!keepMsg) setStatus("");
@@ -384,19 +527,20 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     $("fillName").textContent = user.name; $("fillRole").textContent = user.role; $("fillEmail").textContent = user.email;
     $("fRepBox").hidden = !user.canSeeAll; $("fRoleBox").hidden = !user.canSeeAll;
     $("stCountLabel").textContent = user.canSeeAll ? "全部記錄筆數" : "我的記錄筆數";
-    loadList();
+    $("bRepBox").hidden = !user.canSeeAll;
+    show("dash");
   }
 
   function needRelogin(e){ if(e && /^auth_/.test(e.error)){ signOut(true); setStatus(errMsg(e), true); return true; } return false; }
 
   /* ---------- 分頁 ---------- */
+  const PANES = ["dash","form","list","board","proj","crm"];
   function show(which){
-    ["form","list","proj"].forEach(k=>{ $("tab-"+k).setAttribute("aria-selected", k===which); $("pane-"+k).hidden = k!==which; });
-    if(which==="list"||which==="proj") loadList();
+    PANES.forEach(k=>{ $("tab-"+k).setAttribute("aria-selected", k===which); $("pane-"+k).hidden = k!==which; });
+    if(which!=="form") loadList();
+    if(which==="crm"||which==="dash") loadCrm();
   }
-  $("tab-form").onclick=()=>show("form");
-  $("tab-list").onclick=()=>show("list");
-  $("tab-proj").onclick=()=>show("proj");
+  PANES.forEach(k=>{ $("tab-"+k).onclick=()=>show(k); });
 
   /* ---------- AI 助理 ---------- */
   let chatHistory = [], chatBusy = false, chatInit = false;
@@ -455,7 +599,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
   $("visitDate").value = todayStr();
   const val = id => $(id).value.trim();
   const radio = n => (document.querySelector('input[name="'+n+'"]:checked')||{}).value||"";
-  function clearForm(){ ["company","contact","title","summary","needs","amount","closeDate","nextDate","nextAction"].forEach(i=>$(i).value=""); $("stage").value=""; $("industry").value=""; $("mode-1").checked=true; }
+  function clearForm(){ ["company","contact","title","summary","needs","amount","closeDate","nextDate","nextAction"].forEach(i=>$(i).value=""); $("stage").value=""; $("industry").value=""; $("mode-1").checked=true; formExtra.reset(); $("formMore").open=false; }
   $("resetBtn").onclick=()=>{ clearForm(); $("toast").textContent=""; };
 
   $("visitForm").addEventListener("submit", async e=>{
@@ -464,19 +608,19 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     const missing=[["visitDate","出訪日期"],["company","客戶公司"],["summary","會議重點"],["stage","商機階段"]].filter(([i])=>!val(i)).map(([,n])=>n);
     if(missing.length){ t.className="toast err"; t.textContent="請填寫："+missing.join("、"); return; }
     const stage=val("stage");
-    const record = {
+    const record = Object.assign(formExtra.get(), {
       visitDate: val("visitDate"), mode: radio("mode"),
       company: val("company"), contact: val("contact"), title: val("title"), industry: val("industry"),
       summary: val("summary"), needs: val("needs"), stage: stage, amount: val("amount"),
       nextAction: val("nextAction"), nextDate: val("nextDate"), closeDate: val("closeDate"),
-      status: (stage==="成交"||stage==="暫停 / 流失") ? "已完成" : "待跟進"
-    };
+      status: (stage==="成交"||stage==="失單") ? "已完成" : "待跟進"
+    });
     const btn=$("submitBtn"); btn.disabled=true; t.textContent="送出中…";
     try{
       await api("submit", {record});
       clearForm();
       t.textContent = "已送出：" + record.company + "，已寫入追蹤清單。";
-      records = null;
+      records = null; crm = null;
     }catch(err){
       if(needRelogin(err)) return;
       t.className="toast err";
@@ -485,7 +629,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
   });
 
   /* ---------- 記錄清單 ---------- */
-  let loading=false, versions=[];
+  let loading=false, versions=[], settings={};
   async function loadList(force){
     if(loading) return;
     if(records && records.length && !force) { render(); return; }
@@ -494,6 +638,9 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       const out = await api("list");
       records = out.records.map(r=>Object.assign(r,{visitDate:normDate(r.visitDate), nextDate:normDate(r.nextDate), closeDate:normDate(r.closeDate)}));
       versions = out.versions || [];
+      settings = out.settings || {};
+      if(out.stages && out.stages.length) setStages(out.stages);
+      records.forEach(r=>{ r.stage = normStage(r.stage); });
       render();
     }catch(err){
       if(!needRelogin(err)) $("resultCount").textContent = "清單載入失敗：" + errMsg(err);
@@ -503,9 +650,26 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
   ["q","fRep","fRole","fStage","fRange"].forEach(id=>$(id).addEventListener("input",render));
   ["pq","pStage","pStatus"].forEach(id=>$(id).addEventListener("input",()=>renderProjects()));
 
-  const ACTIVE = ["初次接觸","需求確認","提案 / 報價","POC 中","議價 / 簽約"];
+  /* ---------- 商機階段 ---------- */
+  let STAGE_LIST = [["潛在客戶",5],["有效商機",15],["需求訪談",25],["產品展示",40],["方案報價",50],["概念驗證 POC",65],["商務議價",80],["採購簽約",90],["成交",100],["失單",0],["暫緩",0],["持續培養",0]];
+  const LEGACY = {"初次接觸":"有效商機","需求確認":"需求訪談","提案 / 報價":"方案報價","POC 中":"概念驗證 POC","議價 / 簽約":"商務議價","暫停 / 流失":"暫緩"};
+  const WON="成交", LOST="失單", PARKED=["暫緩","持續培養"];
+  let STAGES=[], STAGE_PROB={}, ACTIVE=[];
+  function setStages(list){
+    STAGE_LIST = list.map(x=>Array.isArray(x)? x : [x.name, Number(x.prob)||0]);
+    STAGES = STAGE_LIST.map(x=>x[0]); STAGE_PROB={}; STAGE_LIST.forEach(([n,p])=>STAGE_PROB[n]=p);
+    ACTIVE = STAGES.filter(n=>n!==WON && n!==LOST && !PARKED.includes(n));
+    document.querySelectorAll("select[data-stages]").forEach(sel=>{
+      const cur=sel.value; const first=sel.options[0]; sel.textContent=""; sel.append(first);
+      STAGE_LIST.forEach(([n,p])=>{ const o=el("option",null, n+(n===WON||n===LOST||PARKED.includes(n)?"":"（"+p+"%）")); o.value=n; sel.append(o); });
+      sel.value=cur;
+    });
+  }
+  const normStage = s => LEGACY[s] || s;
+  const probOf = x => { const v=String(x.probability==null?"":x.probability).replace(/[^\d.]/g,""); return v!=="" ? Math.min(100,Number(v)) : (STAGE_PROB[x.stage]||0); };
+  const weightedOf = x => num(x.amount)*probOf(x)/100;
   const isDue = x => x.nextDate && x.status!=="已完成" && x.nextDate<=todayStr();
-  function pillClass(s){ if(s==="成交")return"pill won"; if(s==="暫停 / 流失")return"pill lost"; if(s==="議價 / 簽約"||s==="POC 中")return"pill s2"; if(s==="提案 / 報價"||s==="需求確認")return"pill s1"; return"pill"; }
+  function pillClass(s){ if(s===WON)return"pill won"; if(s===LOST)return"pill lost"; if(PARKED.includes(s))return"pill"; const i=STAGES.indexOf(s); if(i>=5)return"pill s2"; if(i>=2)return"pill s1"; return"pill"; }
   function el(tag,cls,text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
   const short = n => n>=1e8 ? (n/1e8).toFixed(1).replace(/\.0$/,"")+" 億" : n>=1e4 ? Math.round(n/1e4).toLocaleString("zh-TW")+" 萬" : String(n);
   const num = v => Number(String(v||"").replace(/[^\d.]/g,""))||0;
@@ -540,10 +704,10 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     $("stPipe").textContent = pipe? short(pipe) : "0";
     $("resultCount").textContent = all.length ? `顯示 ${list.length} / ${all.length} 筆` + (user && !user.canSeeAll ? "（只顯示你自己的記錄）" : "") : "";
 
-    renderProjects();
+    renderProjects(); renderDash(); renderBoard(); if(crm) renderCrm();
     const tb=$("tbody"); tb.textContent="";
     if(!list.length){
-      const tr=el("tr"), c=el("td","empty"); c.colSpan=8;
+      const tr=el("tr"), c=el("td","empty"); c.colSpan=9;
       if(all.length) c.append(el("strong",null,"沒有符合條件的記錄"),"調整上方的搜尋或篩選條件看看。");
       else c.append(el("strong",null,"還沒有記錄"),"在「填寫記錄」送出第一筆後，就會出現在這裡。");
       tr.append(c); tb.append(tr); return;
@@ -555,6 +719,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       const co=el("td","co",x.company); if(x.contact||x.title) co.append(el("small",null,[x.contact,x.title].filter(Boolean).join(" · "))); tr.append(co);
       const sp=el("td"); sp.append(el("span",pillClass(x.stage),x.stage||"—")); tr.append(sp);
       const am=el("td","mono",x.amount? num(x.amount).toLocaleString("zh-TW"):"—"); am.style.textAlign="right"; tr.append(am);
+      const pb=el("td","mono",probOf(x)+"%"); pb.style.textAlign="right"; tr.append(pb);
       tr.append(el("td","mono", x.closeDate? x.closeDate.replace(/-/g,"/") : "—"));
       tr.append(el("td","mono"+(isDue(x)?" due":""), x.nextDate? x.nextDate.replace(/-/g,"/")+(isDue(x)?" 到期":"") : "—"));
       tr.append(el("td",null,x.status||"—"));
@@ -563,9 +728,9 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       tr.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } });
       tb.append(tr);
       if(openRow===x.row){
-        const dr=el("tr","detail"), dc=el("td"); dc.colSpan=8;
+        const dr=el("tr","detail"), dc=el("td"); dc.colSpan=9;
         const g=el("div","dgrid");
-        [["會議重點",x.summary],["客戶需求 / 痛點",x.needs],["下一步行動",x.nextAction],["會議形式",x.mode],["產業別",x.industry]].forEach(([h,v])=>{ if(!v) return; const d=el("div"); d.append(el("h4",null,h), el("p",null,v)); g.append(d); });
+        [["會議重點",x.summary],["客戶需求 / 痛點",x.needs],["下一步行動",x.nextAction],["會議形式",x.mode],["產業別",x.industry],["產品類別",x.product],["決策者",x.decisionMaker],["客戶預算",x.budget],["採購時程",x.timeline],["競爭對手",x.competitors],["失單原因",x.lostReason]].forEach(([h,v])=>{ if(!v) return; const d=el("div"); d.append(el("h4",null,h), el("p",null,v)); g.append(d); });
         dc.append(g);
         dc.append(el("div","drow","送出時間 "+(x.__ts||"—")));
         dr.append(dc); tb.append(dr);
@@ -574,7 +739,6 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
   }
 
   /* ---------- 業務進度（版本追蹤） ---------- */
-  const STAGES = ["初次接觸","需求確認","提案 / 報價","POC 中","議價 / 簽約","成交","暫停 / 流失"];
   const STATUSES = ["待跟進","跟進中","已完成"];
   const openProj = new Set();
   // 時間字串轉成可排序的 key（相容 2026-11-10 15:00:00、2026/11/10 下午 3:00:00）
@@ -629,10 +793,10 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     box.textContent="";
     if(!list.length){ const e=el("div","empty"); e.append(el("strong",null, all.length?"沒有符合條件的專案":"還沒有專案"), all.length?"調整搜尋或篩選條件看看。":"送出第一筆出訪記錄後，就會依客戶公司整理成專案。"); box.append(e); return; }
     list.forEach(p=>{
-      const L=p.latest, d=el("details","proj"); d.open=openProj.has(p.name);
+      const L=p.latest, d=el("details","proj"); d.open=openProj.has(p.name); d.dataset.name=p.name;
       d.addEventListener("toggle",()=>{ d.open?openProj.add(p.name):openProj.delete(p.name); });
       const sm=el("summary");
-      const c=el("div","co",p.name); c.append(el("small",null,[p.reps.join("、"), L.amount? "預估 "+num(L.amount).toLocaleString("zh-TW"):"", L.closeDate? "預計成交 "+L.closeDate.replace(/-/g,"/"):""].filter(Boolean).join(" · "))); sm.append(c);
+      const c=el("div","co",p.name); c.append(el("small",null,[p.reps.join("、"), L.amount? "預估 "+num(L.amount).toLocaleString("zh-TW")+"（"+probOf(L)+"%）":"", L.closeDate? "預計成交 "+L.closeDate.replace(/-/g,"/"):""].filter(Boolean).join(" · "))); sm.append(c);
       const sp=el("span"); sp.append(el("span",pillClass(L.stage),L.stage||"—")); sm.append(sp);
       const stt=el("span","pmeta hide-sm",L.status||"—"); sm.append(stt);
       const vv=el("span","pmeta hide-sm"); vv.append(el("span","vbadge","v"+p.items.length)," "+fmtT(p.updated)); sm.append(vv);
@@ -646,19 +810,23 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       const sStage=el("select"); STAGES.forEach(o=>sStage.append(el("option",null,o))); sStage.value=L.stage||"";
       const sStatus=el("select"); STATUSES.forEach(o=>sStatus.append(el("option",null,o))); if(L.status && !STATUSES.includes(L.status)) sStatus.prepend(el("option",null,L.status)); sStatus.value=L.status||"待跟進";
       const iAmt=el("input"); iAmt.type="number"; iAmt.min="0"; iAmt.step="1000"; iAmt.value=L.amount? num(L.amount):"";
+      iAmt.addEventListener("input",()=>ex && ex.setAmount(iAmt.value));
       const iClose=el("input"); iClose.type="date"; iClose.value=L.closeDate||"";
       const iNext=el("input"); iNext.type="date"; iNext.value=L.nextDate||"";
       const iAct=el("input"); iAct.placeholder="下一步行動"; iAct.value=L.nextAction||"";
       const iNote=el("input"); iNote.placeholder="這次修改的原因或進度說明（選填）";
-      f.append(mk("商機階段",sStage), mk("跟進狀態",sStatus), mk("預估金額",iAmt), mk("預計成交日期",iClose), mk("下次跟進日期",iNext));
+      f.append(mk("商機階段",sStage), mk("跟進狀態",sStatus), mk("預估合約金額",iAmt), mk("預計成交日期",iClose), mk("下次跟進日期",iNext));
       const wa=mk("下一步行動",iAct); wa.classList.add("wide"); f.append(wa);
+      const ex=oppExtra(L); const wx=el("div","f wide"); const dm=el("details","more"); dm.append(el("summary",null,"商機細節：成交機率、產品、收入結構、成本、BANT、競爭對手")); dm.append(ex.node); wx.append(dm); f.append(wx);
+      sStage.addEventListener("change",()=>ex.setStage(sStage.value));
       const wn=mk("備註",iNote); wn.classList.add("wide"); f.append(wn);
       const act=el("div","actions"); const btn=el("button","btn primary sm","儲存為新版本"); btn.type="button"; const msg=el("span","toast");
       act.append(btn,msg); const wb=el("div","f wide"); wb.append(act); f.append(wb);
       btn.onclick=async()=>{
         btn.disabled=true; msg.className="toast"; msg.textContent="儲存中…";
         try{
-          await api("update",{ ts:L.__ts, note:iNote.value.trim(), changes:{ stage:sStage.value, status:sStatus.value, amount:iAmt.value, closeDate:iClose.value, nextDate:iNext.value, nextAction:iAct.value.trim() } });
+          const changes=Object.assign(ex.get(), { stage:sStage.value, status:sStatus.value, amount:iAmt.value, closeDate:iClose.value, nextDate:iNext.value, nextAction:iAct.value.trim() });
+          await api("update",{ ts:L.__ts, note:iNote.value.trim(), changes });
           openProj.add(p.name); await loadList(true);
         }catch(err){
           if(needRelogin(err)) return;
@@ -681,6 +849,340 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
       d.append(body); box.append(d);
     });
   }
+
+
+  /* ---------- 商機細節欄位（填寫記錄、業務進度共用） ---------- */
+  const PRODUCTS = ["NeuroSME Private Hub","Data Hub","客製開發 SOW","AI Server 硬體","顧問與教育訓練","其他"];
+  function oppExtra(v){
+    v = v || {};
+    const node=el("div","grid2"), inputs={};
+    let stage=v.stage||"", amount=num(v.amount);
+    const mk=(k,lab,inp,wide)=>{ const w=el("div","f"+(wide?" wide":"")); const l=el("label",null,lab); w.append(l,inp); inputs[k]=inp; node.append(w); return w; };
+    const numIn=(ph)=>{ const i=el("input"); i.type="number"; i.min="0"; i.step="1000"; i.inputMode="numeric"; if(ph) i.placeholder=ph; return i; };
+    const prob=el("input"); prob.type="number"; prob.min="0"; prob.max="100"; prob.step="5"; prob.inputMode="numeric";
+    mk("probability","成交機率（%）",prob);
+    const prod=el("select"); prod.append(el("option",null,"—")); prod.options[0].value=""; PRODUCTS.forEach(o=>prod.append(el("option",null,o)));
+    if(v.product && !PRODUCTS.includes(v.product)) prod.append(el("option",null,v.product));
+    mk("product","產品類別",prod);
+    mk("oneTime","一次性收入（建置、導入、客製）",numIn("例：3600000"));
+    mk("arr","經常性收入（每年，訂閱／維護）",numIn("例：600000"));
+    mk("cost","預估成本（硬體、人力、第三方）",numIn("例：2500000"));
+    const calc=el("div","calc"); const cw=el("div","f wide"); cw.append(calc); node.append(cw);
+    const t=(ph)=>{ const i=el("input"); if(ph) i.placeholder=ph; return i; };
+    mk("budget","客戶預算 Budget",t("例：補助 300 萬＋自籌"));
+    mk("decisionMaker","決策者 Authority",t("例：蕭總經理"));
+    mk("timeline","採購時程 Timeline",t("例：2027 Q2 採購"));
+    mk("competitors","競爭對手",t("例：MaiAgent"));
+    const lw=mk("lostReason","失單原因",t("例：預算刪減、選擇競品"),true);
+    const update=()=>{
+      prob.placeholder="預設 "+(STAGE_PROB[stage]||0)+"%";
+      const p = prob.value!=="" ? Number(prob.value) : (STAGE_PROB[stage]||0);
+      const cost=num(inputs.cost.value);
+      const parts=[];
+      if(amount) parts.push("加權金額 "+Math.round(amount*p/100).toLocaleString("zh-TW"));
+      if(amount && cost) parts.push("預估毛利率 "+Math.round((amount-cost)/amount*100)+"%");
+      calc.textContent = parts.join("　") || "填入預估合約金額後，會自動算出加權金額與毛利率。";
+      lw.hidden = stage!==LOST && !inputs.lostReason.value;
+    };
+    const fill=vals=>{ Object.keys(inputs).forEach(k=>{ const x=vals[k]; inputs[k].value = x==null? "" : (["oneTime","arr","cost","probability"].includes(k)? (String(x).trim()===""?"":num(x)) : x); }); update(); };
+    fill(v);
+    Object.values(inputs).forEach(i=>i.addEventListener("input",update));
+    return {
+      node,
+      get(){ const o={}; Object.keys(inputs).forEach(k=>o[k]=String(inputs[k].value).trim()); return o; },
+      reset(){ fill({}); },
+      setStage(sv){ stage=sv; update(); },
+      setAmount(a){ amount=num(a); update(); },
+    };
+  }
+  const formExtra = oppExtra({});
+  $("formExtra").append(formExtra.node);
+  $("stage").addEventListener("change",()=>formExtra.setStage($("stage").value));
+  $("amount").addEventListener("input",()=>formExtra.setAmount($("amount").value));
+
+  /* ---------- 共用 ---------- */
+  const daysSince = k => { const m=String(k||"").match(/^(\d{4}-\d{2}-\d{2})/); if(!m) return 0; return Math.floor((new Date(todayStr()+"T00:00:00") - new Date(m[1]+"T00:00:00"))/86400000); };
+  const money = n => n ? short(Math.round(n)) : "0";
+  const isOpen = s => ACTIVE.includes(s);
+  function projIndustry(p){
+    for(let i=p.recs.length-1;i>=0;i--) if(p.recs[i].industry) return p.recs[i].industry;
+    const a = crm && crm.accounts.find(x=>normKey(x.name)===normKey(p.name)); return (a && a.industry) || "未填";
+  }
+  const normKey = s => String(s||"").trim().toLowerCase().replace(/\s+/g,"");
+  function goProject(name){
+    openProj.add(name); show("proj");
+    setTimeout(()=>{ const d=[...document.querySelectorAll("details.proj")].find(x=>x.dataset.name===name); if(d){ d.open=true; d.scrollIntoView({block:"start",behavior:"smooth"}); } },60);
+  }
+  function hbars(box, rows, opt){
+    box.textContent="";
+    if(!rows.length){ box.append(el("div","hint",opt.empty||"目前沒有資料")); return; }
+    const max=Math.max(...rows.map(r=>r.a||0), 1);
+    rows.forEach(r=>{
+      const row=el("div","hbar"); const lab=el("div","lab",r.label); if(r.sub) lab.append(el("small",null,r.sub)); lab.title=r.label;
+      const tr=el("div","track"); const i=el("i"); i.style.width=(100*(r.a||0)/max)+"%"; tr.append(i);
+      if(r.b!=null){ const b=el("b"); b.style.width=(100*(r.b||0)/max)+"%"; tr.append(b); }
+      row.append(lab,tr,el("div","val",r.val)); box.append(row);
+    });
+  }
+  function alist(box, items, emptyText){
+    box.textContent="";
+    if(!items.length){ box.append(el("li","none",emptyText)); return; }
+    items.slice(0,8).forEach(it=>{ const li=el("li"); li.append(el("span","nm",it.name), el("span","mt",it.meta)); li.addEventListener("click",()=>goProject(it.name)); box.append(li); });
+  }
+
+  /* ---------- 戰情室 ---------- */
+  let dashData=null;
+  function renderDash(){
+    if(!$("kPipe")) return;
+    const ps=buildProjects();
+    const open=ps.filter(p=>isOpen(p.latest.stage));
+    const won=ps.filter(p=>p.latest.stage===WON), lost=ps.filter(p=>p.latest.stage===LOST);
+    const yr=todayStr().slice(0,4), mo=todayStr().slice(0,7);
+    const pipe=open.reduce((a,p)=>a+num(p.latest.amount),0);
+    const wtd=open.reduce((a,p)=>a+weightedOf(p.latest),0);
+    const wonYr=won.filter(p=>((p.latest.closeDate||p.latest.visitDate)||"").slice(0,4)===yr);
+    const wonAmt=wonYr.reduce((a,p)=>a+num(p.latest.amount),0);
+    $("kPipe").textContent=money(pipe); $("kPipeN").textContent=open.length+" 個進行中商機";
+    $("kWeighted").textContent=money(wtd);
+    $("kWonLabel").textContent=yr+" 年成交金額"; $("kWon").textContent=money(wonAmt);
+    const target=num(settings["年度營收目標"]);
+    if(target){ const r=wonAmt/target; $("kTarget").textContent="目標 "+short(target)+"・達成 "+Math.round(r*100)+"%"; $("kMeter").hidden=false; $("kMeter").firstChild.style.width=Math.min(100,r*100)+"%"; }
+    else { $("kTarget").textContent=wonYr.length+" 案・年度目標可在試算表「設定」填寫"; $("kMeter").hidden=true; }
+    const closed=won.length+lost.length;
+    $("kRate").textContent = closed? Math.round(won.length/closed*100)+"%" : "—";
+    $("kRateS").textContent = closed? `成交 ${won.length}・失單 ${lost.length}` : "還沒有成交或失單的商機";
+    const cycles=won.map(p=>{ const a=p.recs[0].visitDate, b=p.latest.closeDate||p.latest.visitDate; return (a&&b)? Math.round((new Date(b)-new Date(a))/86400000) : null; }).filter(x=>x!=null && x>=0);
+    $("kCycle").textContent = cycles.length? Math.round(cycles.reduce((a,b)=>a+b,0)/cycles.length)+" 天" : "—";
+    const staleDays=num(settings["停滯天數"])||14;
+    const stale=open.filter(p=>daysSince(p.updated)>staleDays).sort((a,b)=>daysSince(b.updated)-daysSince(a.updated));
+    $("kStale").textContent=stale.length; $("kStaleBox").classList.toggle("alert",stale.length>0); $("kStaleS").textContent="超過 "+staleDays+" 天沒有更新"; $("staleHint").textContent="超過 "+staleDays+" 天沒有更新";
+    const due=open.filter(p=>p.latest.nextDate && p.latest.status!=="已完成" && p.latest.nextDate<=todayStr()).sort((a,b)=>a.latest.nextDate.localeCompare(b.latest.nextDate));
+    const thisMonth=open.filter(p=>(p.latest.closeDate||"").slice(0,7)===mo).sort((a,b)=>weightedOf(b.latest)-weightedOf(a.latest));
+    $("dashNote").textContent = ps.length ? `${user&&user.canSeeAll?"全公司":"你的"} ${ps.length} 個商機（依客戶公司）・資料更新到 ${fmtT(ps[0].updated)}` : "還沒有商機。到「填寫記錄」送出第一筆出訪記錄。";
+
+    // 各階段
+    hbars($("chStage"), ACTIVE.map(s=>{ const g=open.filter(p=>p.latest.stage===s); const a=g.reduce((x,p)=>x+num(p.latest.amount),0), b=g.reduce((x,p)=>x+weightedOf(p.latest),0); return {label:s, sub:STAGE_PROB[s]+"%", a, b, val:g.length+" 案・"+money(a)}; }), {});
+    // 預計成交月份（未來 6 個月）
+    const months=[]; const d0=new Date(todayStr().slice(0,7)+"-01T00:00:00");
+    for(let i=0;i<6;i++){ const d=new Date(d0); d.setMonth(d.getMonth()+i); months.push(ymd(d).slice(0,7)); }
+    const mv=months.map(m=>open.filter(p=>(p.latest.closeDate||"").slice(0,7)===m).reduce((a,p)=>a+weightedOf(p.latest),0));
+    const mmax=Math.max(...mv,1); const cb=$("chMonth"), cl=$("chMonthL"); cb.textContent=""; cl.textContent="";
+    months.forEach((m,i)=>{ const v=el("div","vbar"); v.append(el("span","n",mv[i]?short(Math.round(mv[i])):"")); const c=el("div","col"); c.style.height=(mv[i]/mmax*100)+"%"; v.append(c); v.title=m+"：加權 "+Math.round(mv[i]).toLocaleString("zh-TW"); cb.append(v); cl.append(el("span",null,Number(m.slice(5))+" 月")); });
+    const noClose=open.filter(p=>!p.latest.closeDate).length;
+    const overdueClose=open.filter(p=>p.latest.closeDate && p.latest.closeDate.slice(0,7)<mo).length;
+    $("chMonthNote").textContent=[noClose? noClose+" 個商機沒有填預計成交日期":"", overdueClose? overdueClose+" 個商機的預計成交日已過、仍未結案":""].filter(Boolean).join("；");
+    // 產業
+    const ind={}; open.forEach(p=>{ const k=projIndustry(p); ind[k]=ind[k]||{a:0,n:0}; ind[k].a+=num(p.latest.amount); ind[k].n++; });
+    hbars($("chInd"), Object.entries(ind).sort((a,b)=>b[1].a-a[1].a||b[1].n-a[1].n).map(([k,v])=>({label:k, a:v.a, val:v.n+" 案・"+money(v.a)})), {empty:"沒有進行中的商機"});
+    // 業務別
+    const rep={}; open.forEach(p=>{ const k=p.latest.rep||"未填"; rep[k]=rep[k]||{a:0,b:0,n:0}; rep[k].a+=num(p.latest.amount); rep[k].b+=weightedOf(p.latest); rep[k].n++; });
+    hbars($("chRep"), Object.entries(rep).sort((a,b)=>b[1].b-a[1].b).map(([k,v])=>({label:k, a:v.a, b:v.b, val:v.n+" 案・加權 "+money(v.b)})), {empty:"沒有進行中的商機"});
+    // 清單
+    alist($("lsStale"), stale.map(p=>({name:p.name, meta:daysSince(p.updated)+" 天・"+p.latest.stage})), "沒有停滯的商機");
+    alist($("lsDue"), due.map(p=>({name:p.name, meta:p.latest.nextDate.replace(/-/g,"/")+"・"+(p.latest.rep||"")})), "沒有到期的跟進");
+    alist($("lsMonth"), thisMonth.map(p=>({name:p.name, meta:money(num(p.latest.amount))+"・"+probOf(p.latest)+"%"})), "本月沒有預計成交的商機");
+    dashData={ps,open,won,lost,pipe,wtd,wonAmt,target,stale,due,thisMonth,staleDays,rep,mv,months};
+  }
+  $("briefBtn").onclick=()=>{
+    if(!dashData) return;
+    const D=dashData, L=[];
+    L.push(`請根據以下業務 CRM 數據（${todayStr()}，${user&&user.canSeeAll?"全公司":user.name+" 個人"}），用 CEO 晨報的格式寫今日業務摘要：重點數字、風險、建議今天優先跟進的 3 件事。只根據這些數據，不要編造。`);
+    L.push(`未結商機 ${D.open.length} 個，總金額 ${Math.round(D.pipe).toLocaleString()}，加權 ${Math.round(D.wtd).toLocaleString()}；今年成交 ${D.won.length} 案 ${Math.round(D.wonAmt).toLocaleString()}${D.target?"，年度目標 "+D.target.toLocaleString():""}；失單 ${D.lost.length} 案。`);
+    L.push("各階段："+ACTIVE.map(s=>s+" "+D.open.filter(p=>p.latest.stage===s).length).join("、"));
+    L.push(`停滯超過 ${D.staleDays} 天：`+(D.stale.map(p=>`${p.name}（${daysSince(p.updated)} 天，${p.latest.stage}，${p.latest.rep||""}）`).join("、")||"無"));
+    L.push("已到期待跟進："+(D.due.map(p=>`${p.name}（${p.latest.nextDate}，${p.latest.nextAction||"未填下一步"}）`).join("、")||"無"));
+    L.push("本月預計成交："+(D.thisMonth.map(p=>`${p.name}（${num(p.latest.amount).toLocaleString()}，${probOf(p.latest)}%）`).join("、")||"無"));
+    L.push("業務別加權金額："+Object.entries(D.rep).map(([k,v])=>`${k} ${v.n} 案 ${Math.round(v.b).toLocaleString()}`).join("、"));
+    sendChat(L.join("\n"));
+  };
+
+  /* ---------- Pipeline 看板 ---------- */
+  let dragName=null;
+  async function moveProject(p, stage){
+    const L=p.latest; if(!stage || stage===L.stage) return;
+    const t=$("boardToast"); t.className="toast"; t.textContent="更新中："+p.name+" → "+stage+"…";
+    const status = (stage===WON||stage===LOST) ? "已完成" : (L.status==="已完成" ? "待跟進" : (L.status||"待跟進"));
+    try{
+      await api("update",{ ts:L.__ts, note:"Pipeline 看板移動", changes:{ stage, status, probability:"" } });
+      await loadList(true);
+      t.textContent="已更新："+p.name+" → "+stage;
+    }catch(err){
+      if(needRelogin(err)) return;
+      t.className="toast err"; t.textContent="更新失敗："+(err && err.error==="no_change" ? "沒有變更" : errMsg(err));
+    }
+  }
+  function renderBoard(){
+    const box=$("board"); if(!box) return;
+    const ps=buildProjects();
+    const reps=[...new Set(ps.map(p=>p.latest.rep).filter(Boolean))].sort();
+    const br=$("bRep"), cur=br.value; br.length=1; reps.forEach(n=>{const o=el("option",null,n); o.value=n; br.append(o);}); br.value=reps.includes(cur)?cur:"";
+    const q=val("bq").toLowerCase(), r=br.value, showAll=$("bShow").value==="all";
+    const list=ps.filter(p=>(!r||p.latest.rep===r) && (!q||p.name.toLowerCase().includes(q)));
+    const cols = showAll ? STAGES : ACTIVE.concat([WON]);
+    const staleDays=num(settings["停滯天數"])||14;
+    box.textContent="";
+    let tot=0, wt=0;
+    cols.forEach(s=>{
+      const g=list.filter(p=>p.latest.stage===s).sort((a,b)=>num(b.latest.amount)-num(a.latest.amount));
+      const amt=g.reduce((a,p)=>a+num(p.latest.amount),0), w=g.reduce((a,p)=>a+weightedOf(p.latest),0);
+      if(isOpen(s)){ tot+=amt; wt+=w; }
+      const col=el("div","bcol"+(PARKED.includes(s)||s===LOST?" parked":"")); col.dataset.stage=s;
+      const h=el("div","bhead"); const t=el("div","t",s); t.append(el("span",null,(STAGE_PROB[s]!=null && isOpen(s)? STAGE_PROB[s]+"%・":"")+g.length)); h.append(t, el("div","m",amt? money(amt)+(isOpen(s)?"・加權 "+money(w):"") : "—")); col.append(h);
+      const cards=el("div","bcards");
+      if(!g.length) cards.append(el("div","bempty","拖曳卡片到這裡"));
+      g.forEach(p=>{
+        const L=p.latest, c=el("div","card"); c.draggable=true; c.tabIndex=0;
+        c.append(el("div","cn",p.name));
+        const m=el("div","cm"); m.append(el("span",null,L.rep||"—")); if(L.closeDate) m.append(el("span",null,"成交 "+L.closeDate.slice(5).replace("-","/"))); c.append(m);
+        if(L.amount) c.append(el("div","ca",num(L.amount).toLocaleString("zh-TW")+"・"+probOf(L)+"%"));
+        if(isOpen(s) && daysSince(p.updated)>staleDays) c.append(el("span","flag stale",daysSince(p.updated)+" 天未更新"));
+        if(isOpen(s) && L.nextDate && L.status!=="已完成" && L.nextDate<=todayStr()) c.append(el("span","flag due","跟進到期 "+L.nextDate.slice(5).replace("-","/")));
+        const sel=el("select"); sel.setAttribute("aria-label","移到其他階段"); sel.append(el("option",null,"移到…")); sel.options[0].value="";
+        STAGES.forEach(x=>{ if(x!==s){ const o=el("option",null,x); o.value=x; sel.append(o); } });
+        sel.addEventListener("click",e=>e.stopPropagation());
+        sel.addEventListener("change",()=>moveProject(p, sel.value));
+        c.append(sel);
+        c.addEventListener("dragstart",e=>{ dragName=p.name; c.classList.add("dragging"); try{e.dataTransfer.setData("text/plain",p.name);}catch(_){} e.dataTransfer.effectAllowed="move"; });
+        c.addEventListener("dragend",()=>{ c.classList.remove("dragging"); dragName=null; });
+        c.addEventListener("click",()=>goProject(p.name));
+        c.addEventListener("keydown",e=>{ if(e.key==="Enter") goProject(p.name); });
+        cards.append(c);
+      });
+      col.append(cards);
+      col.addEventListener("dragover",e=>{ e.preventDefault(); col.classList.add("over"); });
+      col.addEventListener("dragleave",e=>{ if(!col.contains(e.relatedTarget)) col.classList.remove("over"); });
+      col.addEventListener("drop",e=>{ e.preventDefault(); col.classList.remove("over"); const name=dragName||e.dataTransfer.getData("text/plain"); const p=ps.find(x=>x.name===name); if(p) moveProject(p, s); });
+      box.append(col);
+    });
+    $("boardSum").textContent = `進行中 ${list.filter(p=>isOpen(p.latest.stage)).length} 個商機・預估 ${money(tot)}・加權 ${money(wt)}`;
+  }
+  ["bq","bRep","bShow"].forEach(id=>$(id).addEventListener("input",renderBoard));
+
+  /* ---------- 客戶與聯絡人 ---------- */
+  let crm=null, crmLoading=false;
+  const openAcc=new Set();
+  async function loadCrm(force){
+    if(crmLoading) return;
+    if(crm && !force){ renderCrm(); return; }
+    crmLoading=true; $("crmResult").textContent="載入中…";
+    try{ const out=await api("crm"); crm={accounts:out.accounts||[], contacts:out.contacts||[]}; renderCrm(); renderDash(); }
+    catch(err){ if(!needRelogin(err)) $("crmResult").textContent="客戶資料載入失敗："+errMsg(err); }
+    finally{ crmLoading=false; }
+  }
+  const ACC_FIELDS = [
+    ["name","公司名稱 *","text"],["taxId","統一編號","text"],
+    ["industry","產業類別",["","製造業","金融保險","零售 / 電商","餐飲","科技 / 半導體","醫療 / 生技","政府 / 公部門","服務業","教育","其他"]],
+    ["size","企業規模","text","員工 200 人、營收 5 億"],
+    ["source","客戶來源",["","展覽","轉介","官網","經銷商","既有客戶","陌生開發","其他"]],
+    ["type","客戶類型",["","直客","SI","經銷商","策略夥伴"]],
+    ["market","所屬市場",["","台灣","日本","其他海外"]],
+    ["systems","既有系統","text","ERP、CRM、MES、POS"],
+    ["aiLevel","AI 成熟度",["","尚未導入","評估中","已導入"]],
+    ["grade","客戶等級",["","A","B","C","D"]],
+    ["owner","負責業務","text"],["website","官網","text","https://"],
+    ["note","備註","area"],
+  ];
+  const CON_FIELDS = [
+    ["name","姓名 *","text"],["title","職稱","text"],["dept","部門","text"],
+    ["role","決策角色",["","決策者","影響者","技術把關","使用者","採購","其他"]],
+    ["support","支持程度",["","支持","中立","反對","未知"]],
+    ["relation","關係程度",["","熟識","普通","初識"]],
+    ["email","Email","text"],["phone","電話","text"],["lastContact","最近聯繫日期","date"],
+    ["note","備註","area"],
+  ];
+  function itemForm(fields, v){
+    v=v||{}; const node=el("div","grid2"), ins={};
+    fields.forEach(([k,lab,type,ph])=>{
+      const w=el("div","f"+(type==="area"?" wide":"")); w.append(el("label",null,lab));
+      let i;
+      if(Array.isArray(type)){ i=el("select"); type.forEach(o=>{ const op=el("option",null,o||"—"); op.value=o; i.append(op); }); if(v[k] && !type.includes(v[k])) { const op=el("option",null,v[k]); op.value=v[k]; i.append(op); } }
+      else if(type==="area"){ i=el("textarea"); i.style.minHeight="60px"; }
+      else { i=el("input"); i.type=type==="date"?"date":"text"; }
+      if(ph) i.placeholder=ph;
+      i.value = type==="date" ? normDate(v[k]||"") : (v[k]||"");
+      ins[k]=i; w.append(i); node.append(w);
+    });
+    return { node, get(){ const o={}; Object.keys(ins).forEach(k=>o[k]=String(ins[k].value).trim()); return o; } };
+  }
+  function saveRow(label, onSave){
+    const act=el("div","actions"); const b=el("button","btn primary sm",label); b.type="button"; const m=el("span","toast");
+    act.append(b,m);
+    b.onclick=async()=>{ b.disabled=true; m.className="toast"; m.textContent="儲存中…";
+      try{ await onSave(); m.textContent="已儲存"; }
+      catch(err){ if(needRelogin(err)) return; m.className="toast err"; m.textContent="儲存失敗："+errMsg(err); b.disabled=false; } };
+    return act;
+  }
+  $("newAccBtn").onclick=()=>{
+    const box=$("newAccBox"); if(!box.hidden){ box.hidden=true; return; }
+    box.textContent=""; box.hidden=false;
+    const wrap=el("div","edit"); const f=itemForm(ACC_FIELDS, {owner:user?user.name:""});
+    wrap.append(el("h4",null,"新增客戶"), f.node, saveRow("新增客戶", async()=>{ const it=f.get(); await api("saveAccount",{item:it}); openAcc.add(normKey(it.name)); box.hidden=true; await loadCrm(true); }));
+    box.append(wrap);
+  };
+  ["cq","cGrade","cType"].forEach(id=>$(id).addEventListener("input",renderCrm));
+  function renderCrm(){
+    const box=$("accs"); if(!box || !crm) return;
+    const ps=buildProjects();
+    const q=val("cq").toLowerCase(), g=$("cGrade").value, ty=$("cType").value;
+    const cons=crm.contacts;
+    const all=crm.accounts.slice().sort((a,b)=>{ const pa=ps.find(p=>normKey(p.name)===normKey(a.name)), pb=ps.find(p=>normKey(p.name)===normKey(b.name)); return (pb?pb.updated:"").localeCompare(pa?pa.updated:"") || a.name.localeCompare(b.name); });
+    $("crmCount").textContent = all.length || "";
+    const list=all.filter(a=>{
+      if(g && a.grade!==g) return false; if(ty && a.type!==ty) return false;
+      if(q){ const hay=[a.name,a.owner,a.industry,a.note].concat(cons.filter(c=>normKey(c.company)===normKey(a.name)).map(c=>c.name+" "+c.title)).join(" ").toLowerCase(); if(!hay.includes(q)) return false; }
+      return true;
+    });
+    $("crmResult").textContent = all.length ? `顯示 ${list.length} / ${all.length} 個客戶` : "";
+    box.textContent="";
+    if(!list.length){ const e=el("div","empty"); e.append(el("strong",null, all.length?"沒有符合條件的客戶":"還沒有客戶"), all.length?"調整搜尋或篩選條件看看。":"按「新增客戶」，或送出出訪記錄時會自動建立。"); box.append(e); return; }
+    list.forEach(a=>{
+      const key=normKey(a.name);
+      const my=cons.filter(c=>normKey(c.company)===key);
+      const opps=ps.filter(p=>normKey(p.name)===key);
+      const wonAmt=opps.filter(p=>p.latest.stage===WON).reduce((x,p)=>x+num(p.latest.amount),0);
+      const pipe=opps.filter(p=>isOpen(p.latest.stage)).reduce((x,p)=>x+num(p.latest.amount),0);
+      const d=el("details","proj"); d.open=openAcc.has(key);
+      d.addEventListener("toggle",()=>{ d.open?openAcc.add(key):openAcc.delete(key); });
+      const sm=el("summary");
+      const c=el("div","co",a.name); c.append(el("small",null,[a.industry,a.type,a.owner?"負責 "+a.owner:""].filter(Boolean).join(" · ")||"尚未填寫客戶資料")); sm.append(c);
+      const gp=el("span"); gp.append(el("span","pill"+(a.grade==="A"?" s2":a.grade==="B"?" s1":""), a.grade? a.grade+" 級":"未分級")); sm.append(gp);
+      sm.append(el("span","pmeta hide-sm",my.length+" 位聯絡人"));
+      sm.append(el("span","pmeta hide-sm", pipe? "進行中 "+money(pipe) : wonAmt? "成交 "+money(wonAmt) : opps.length? opps[0].latest.stage : "無商機"));
+      d.append(sm);
+      const body=el("div","pbody");
+      // 商機
+      const so=el("div","sec"); so.append(el("h4",null,`商機（${opps.length}）`+(wonAmt?"・累計成交 "+num(wonAmt).toLocaleString("zh-TW"):"")));
+      if(opps.length){ const ul=el("ul","alist"); opps.forEach(p=>{ const li=el("li"); li.append(el("span","nm",p.latest.stage+"・"+(p.latest.rep||"")), el("span","mt",(p.latest.amount?num(p.latest.amount).toLocaleString("zh-TW")+"・":"")+probOf(p.latest)+"%・到業務進度 →")); li.addEventListener("click",()=>goProject(p.name)); ul.append(li); }); so.append(ul); }
+      else so.append(el("div","hint","還沒有出訪記錄。到「填寫記錄」送出一筆，客戶公司填「"+a.name+"」就會連上。"));
+      body.append(so);
+      // 聯絡人
+      const sc=el("div","sec"); sc.append(el("h4",null,`聯絡人（${my.length}）`));
+      const cl=el("ul","clist");
+      my.forEach(ct=>{
+        const li=el("li");
+        const n=el("div"); n.append(el("strong",null,ct.name)); const tt=[ct.title,ct.dept].filter(Boolean).join("・"); if(tt) n.append(" ", el("span","cmeta",tt));
+        li.append(n);
+        const meta=el("div","cmeta",[ct.role,ct.support?"支持度："+ct.support:"",ct.relation,ct.email,ct.phone,ct.lastContact?"最近聯繫 "+normDate(ct.lastContact).replace(/-/g,"/"):""].filter(Boolean).join("・")||"—"); li.append(meta);
+        const eb=el("button","btn sm cact","編輯"); eb.type="button"; li.append(eb);
+        const ed=el("div","edit"); ed.hidden=true; ed.style.gridColumn="1/-1";
+        eb.onclick=()=>{ if(!ed.hidden){ ed.hidden=true; return; } ed.textContent=""; const f=itemForm(CON_FIELDS, ct); ed.append(f.node, saveRow("儲存聯絡人", async()=>{ await api("saveContact",{item:Object.assign(f.get(),{id:ct.id, company:a.name})}); openAcc.add(key); await loadCrm(true); })); ed.hidden=false; };
+        li.append(ed); cl.append(li);
+      });
+      if(my.length) sc.append(cl);
+      const addB=el("button","btn sm","新增聯絡人"); addB.type="button"; const addBox=el("div","edit"); addBox.hidden=true;
+      addB.onclick=()=>{ if(!addBox.hidden){ addBox.hidden=true; return; } addBox.textContent=""; const f=itemForm(CON_FIELDS,{}); addBox.append(f.node, saveRow("新增聯絡人", async()=>{ await api("saveContact",{item:Object.assign(f.get(),{company:a.name})}); openAcc.add(key); await loadCrm(true); })); addBox.hidden=false; };
+      sc.append(addB, addBox); body.append(sc);
+      // 客戶資料
+      const sa=el("div","sec"); sa.append(el("h4",null,"客戶資料"));
+      const f=itemForm(ACC_FIELDS, a);
+      sa.append(f.node, saveRow("儲存客戶資料", async()=>{ const it=Object.assign(f.get(),{id:a.id}); await api("saveAccount",{item:it}); openAcc.delete(key); openAcc.add(normKey(it.name)); await loadCrm(true); }));
+      sa.append(el("div","hint","建立者 "+(a.createdBy||"—")+"・更新 "+(a.updatedAt||"—")));
+      body.append(sa);
+      d.append(body); box.append(d);
+    });
+  }
+
+  setStages(STAGE_LIST);
 
   initGsi();
 })();
