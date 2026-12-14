@@ -771,6 +771,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
         .concat(p.vers.filter(v=>v.source!=="出訪記錄").map(v=>({ t:tkey(v.time), by:v.by, src:v.source||"狀態更新", change:v.change, note:v.note })));
       items.sort((a,b)=>a.t.localeCompare(b.t)); items.forEach((it,i)=>it.v=i+1);
       p.items=items; p.updated=items.length?items[items.length-1].t:"";
+      const act=items.filter(it=>it.src!=="階段轉換"); p.activity=act.length?act[act.length-1].t:p.updated;   // 系統轉換不算業務活動
       p.reps=[...new Set(p.recs.map(x=>x.rep).filter(Boolean))];
       out.push(p);
     });
@@ -954,7 +955,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     const cycles=won.map(p=>{ const a=p.recs[0].visitDate, b=p.latest.closeDate||p.latest.visitDate; return (a&&b)? Math.round((new Date(b)-new Date(a))/86400000) : null; }).filter(x=>x!=null && x>=0);
     $("kCycle").textContent = cycles.length? Math.round(cycles.reduce((a,b)=>a+b,0)/cycles.length)+" 天" : "—";
     const staleDays=num(settings["停滯天數"])||14;
-    const stale=open.filter(p=>daysSince(p.updated)>staleDays).sort((a,b)=>daysSince(b.updated)-daysSince(a.updated));
+    const stale=open.filter(p=>daysSince(p.activity)>staleDays).sort((a,b)=>daysSince(b.updated)-daysSince(a.updated));
     $("kStale").textContent=stale.length; $("kStaleBox").classList.toggle("alert",stale.length>0); $("kStaleS").textContent="超過 "+staleDays+" 天沒有更新"; $("staleHint").textContent="超過 "+staleDays+" 天沒有更新";
     const due=open.filter(p=>p.latest.nextDate && p.latest.status!=="已完成" && p.latest.nextDate<=todayStr()).sort((a,b)=>a.latest.nextDate.localeCompare(b.latest.nextDate));
     const thisMonth=open.filter(p=>(p.latest.closeDate||"").slice(0,7)===mo).sort((a,b)=>weightedOf(b.latest)-weightedOf(a.latest));
@@ -978,7 +979,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     const rep={}; open.forEach(p=>{ const k=p.latest.rep||"未填"; rep[k]=rep[k]||{a:0,b:0,n:0}; rep[k].a+=num(p.latest.amount); rep[k].b+=weightedOf(p.latest); rep[k].n++; });
     hbars($("chRep"), Object.entries(rep).sort((a,b)=>b[1].b-a[1].b).map(([k,v])=>({label:k, a:v.a, b:v.b, val:v.n+" 案・加權 "+money(v.b)})), {empty:"沒有進行中的商機"});
     // 清單
-    alist($("lsStale"), stale.map(p=>({name:p.name, meta:daysSince(p.updated)+" 天・"+p.latest.stage})), "沒有停滯的商機");
+    alist($("lsStale"), stale.map(p=>({name:p.name, meta:daysSince(p.activity)+" 天・"+p.latest.stage})), "沒有停滯的商機");
     alist($("lsDue"), due.map(p=>({name:p.name, meta:p.latest.nextDate.replace(/-/g,"/")+"・"+(p.latest.rep||"")})), "沒有到期的跟進");
     alist($("lsMonth"), thisMonth.map(p=>({name:p.name, meta:money(num(p.latest.amount))+"・"+probOf(p.latest)+"%"})), "本月沒有預計成交的商機");
     dashData={ps,open,won,lost,pipe,wtd,wonAmt,target,stale,due,thisMonth,staleDays,rep,mv,months};
@@ -989,7 +990,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
     L.push(`請根據以下業務 CRM 數據（${todayStr()}，${user&&user.canSeeAll?"全公司":user.name+" 個人"}），用 CEO 晨報的格式寫今日業務摘要：重點數字、風險、建議今天優先跟進的 3 件事。只根據這些數據，不要編造。`);
     L.push(`未結商機 ${D.open.length} 個，總金額 ${Math.round(D.pipe).toLocaleString()}，加權 ${Math.round(D.wtd).toLocaleString()}；今年成交 ${D.won.length} 案 ${Math.round(D.wonAmt).toLocaleString()}${D.target?"，年度目標 "+D.target.toLocaleString():""}；失單 ${D.lost.length} 案。`);
     L.push("各階段："+ACTIVE.map(s=>s+" "+D.open.filter(p=>p.latest.stage===s).length).join("、"));
-    L.push(`停滯超過 ${D.staleDays} 天：`+(D.stale.map(p=>`${p.name}（${daysSince(p.updated)} 天，${p.latest.stage}，${p.latest.rep||""}）`).join("、")||"無"));
+    L.push(`停滯超過 ${D.staleDays} 天：`+(D.stale.map(p=>`${p.name}（${daysSince(p.activity)} 天，${p.latest.stage}，${p.latest.rep||""}）`).join("、")||"無"));
     L.push("已到期待跟進："+(D.due.map(p=>`${p.name}（${p.latest.nextDate}，${p.latest.nextAction||"未填下一步"}）`).join("、")||"無"));
     L.push("本月預計成交："+(D.thisMonth.map(p=>`${p.name}（${num(p.latest.amount).toLocaleString()}，${probOf(p.latest)}%）`).join("、")||"無"));
     L.push("業務別加權金額："+Object.entries(D.rep).map(([k,v])=>`${k} ${v.n} 案 ${Math.round(v.b).toLocaleString()}`).join("、"));
@@ -1035,7 +1036,7 @@ const GOOGLE_CLIENT_ID = "90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.goog
         c.append(el("div","cn",p.name));
         const m=el("div","cm"); m.append(el("span",null,L.rep||"—")); if(L.closeDate) m.append(el("span",null,"成交 "+L.closeDate.slice(5).replace("-","/"))); c.append(m);
         if(L.amount) c.append(el("div","ca",num(L.amount).toLocaleString("zh-TW")+"・"+probOf(L)+"%"));
-        if(isOpen(s) && daysSince(p.updated)>staleDays) c.append(el("span","flag stale",daysSince(p.updated)+" 天未更新"));
+        if(isOpen(s) && daysSince(p.activity)>staleDays) c.append(el("span","flag stale",daysSince(p.activity)+" 天未更新"));
         if(isOpen(s) && L.nextDate && L.status!=="已完成" && L.nextDate<=todayStr()) c.append(el("span","flag due","跟進到期 "+L.nextDate.slice(5).replace("-","/")));
         const sel=el("select"); sel.setAttribute("aria-label","移到其他階段"); sel.append(el("option",null,"移到…")); sel.options[0].value="";
         STAGES.forEach(x=>{ if(x!==s){ const o=el("option",null,x); o.value=x; sel.append(o); } });
