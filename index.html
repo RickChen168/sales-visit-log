@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>業務追蹤記錄</title>
+<title>REAS 業務管理平台</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -32,6 +32,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1
 .wrap{max-width:1440px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
 h1{font-family:var(--f-display);font-weight:700;font-size:28px;margin:0;line-height:1.2;text-wrap:balance;letter-spacing:.02em}
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px}
+.brand .logo{height:40px;width:auto;display:block}
+.brand h1{padding-left:16px;border-left:1px solid var(--line)}
+.logo-text{font-weight:700;font-size:26px;letter-spacing:.06em;color:var(--muted)}
+:root[data-theme="dark"] .brand .logo{background:#fff;border-radius:8px;padding:4px 8px;height:44px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand .logo{background:#fff;border-radius:8px;padding:4px 8px;height:44px}}
+@media (max-width:480px){.brand .logo{height:32px}.brand h1{font-size:22px}}
 .brandbar{display:flex;gap:3px;margin-bottom:8px}.brandbar i{display:block;width:22px;height:5px;border-radius:3px}
 .brandbar i:nth-child(1){background:var(--b-blue)}.brandbar i:nth-child(2){background:var(--b-green)}.brandbar i:nth-child(3){background:var(--b-yellow)}.brandbar i:nth-child(4){background:var(--b-red)}
 .sub{color:var(--muted);font-size:13px;margin:4px 0 0}
@@ -253,8 +260,11 @@ details.more[open]>summary{margin-bottom:12px}
 <div class="wrap">
   <header>
     <div>
-      <div class="brandbar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <h1>業務追蹤記錄</h1>
+      <div class="brand">
+        <img class="logo" src="https://www.reas.com.tw/assets/reas-logo.webp" alt="REAS 睿思智慧" width="142" height="41" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+        <span class="logo-text" hidden>REAS</span>
+        <h1>業務管理平台</h1>
+      </div>
       <p class="sub" id="today"></p>
     </div>
     <div class="who" id="who" hidden>
