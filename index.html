@@ -6,31 +6,34 @@
 <meta name="robots" content="noindex,nofollow">
 <title>業務追蹤記錄</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: field notebook — one column form, a tracker ledger with summary strip, filters, expandable rows */
+/* Palette: REAS 睿思智慧 logo — blue #00A0E8, green #10A860, yellow #F8B028, red #E00010; site navy #17384C, brand blue #087FAE */
 :root{
-  --bg:#f5f7f6; --surface:#ffffff; --ink:#17201f; --muted:#5d6b69; --line:#d9e0de;
-  --accent:#0d5e5a; --accent-ink:#ffffff; --accent-soft:#e1efed;
-  --warn:#9a5b00; --warn-soft:#fbefd9; --bad:#a3332b; --bad-soft:#f8e2df; --ok:#2f6b2f; --ok-soft:#e3f0e0;
-  --f-display:"Noto Serif TC","Songti TC",serif;
+  --bg:#f4f8fa; --surface:#ffffff; --ink:#17384c; --muted:#5a7683; --line:#d6e3ea;
+  --accent:#087fae; --accent-ink:#ffffff; --accent-soft:#e3f3fb; --accent-2:#00a0e8;
+  --warn:#9a6a00; --warn-soft:#fef1d6; --bad:#c8000e; --bad-soft:#fde4e5; --ok:#0a8a4e; --ok-soft:#e1f4ea;
+  --b-blue:#00a0e8; --b-green:#10a860; --b-yellow:#f8b028; --b-red:#e00010;
+  --f-display:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#111716; --surface:#19211f; --ink:#e6ecea; --muted:#9aa9a6; --line:#2c3735;
-  --accent:#5fc0b8; --accent-ink:#0b1514; --accent-soft:#1d3532;
-  --warn:#e6b25c; --warn-soft:#3a2d16; --bad:#ec8c83; --bad-soft:#3c1f1c; --ok:#8fcf87; --ok-soft:#1e3320; color-scheme:dark}}
+  --bg:#0d1a22; --surface:#14242e; --ink:#e4eef3; --muted:#9db3bf; --line:#27404f;
+  --accent:#3bb4ec; --accent-ink:#062130; --accent-soft:#143548; --accent-2:#3bb4ec;
+  --warn:#f8c25a; --warn-soft:#3a2c10; --bad:#ff7a80; --bad-soft:#3d1a1d; --ok:#4fd08f; --ok-soft:#123425; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#111716; --surface:#19211f; --ink:#e6ecea; --muted:#9aa9a6; --line:#2c3735;
-  --accent:#5fc0b8; --accent-ink:#0b1514; --accent-soft:#1d3532;
-  --warn:#e6b25c; --warn-soft:#3a2d16; --bad:#ec8c83; --bad-soft:#3c1f1c; --ok:#8fcf87; --ok-soft:#1e3320; color-scheme:dark}
+  --bg:#0d1a22; --surface:#14242e; --ink:#e4eef3; --muted:#9db3bf; --line:#27404f;
+  --accent:#3bb4ec; --accent-ink:#062130; --accent-soft:#143548; --accent-2:#3bb4ec;
+  --warn:#f8c25a; --warn-soft:#3a2c10; --bad:#ff7a80; --bad-soft:#3d1a1d; --ok:#4fd08f; --ok-soft:#123425; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6;padding:0 16px;padding-block:24px 64px}
 .wrap{max-width:1440px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
-h1{font-family:var(--f-display);font-size:28px;margin:0;line-height:1.2;text-wrap:balance}
+h1{font-family:var(--f-display);font-weight:700;font-size:28px;margin:0;line-height:1.2;text-wrap:balance;letter-spacing:.02em}
+.brandbar{display:flex;gap:3px;margin-bottom:8px}.brandbar i{display:block;width:22px;height:5px;border-radius:3px}
+.brandbar i:nth-child(1){background:var(--b-blue)}.brandbar i:nth-child(2){background:var(--b-green)}.brandbar i:nth-child(3){background:var(--b-yellow)}.brandbar i:nth-child(4){background:var(--b-red)}
 .sub{color:var(--muted);font-size:13px;margin:4px 0 0}
 .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:4px}
 .tabs button{border:0;background:none;color:var(--muted);font:inherit;font-weight:500;padding:8px 16px;border-radius:7px;cursor:pointer}
@@ -170,7 +173,7 @@ form.chat-input{display:flex;flex-direction:row;gap:8px;align-items:flex-end;bac
 .kpi .k{font-size:12px;color:var(--muted)}
 .kpi .v{font-family:var(--f-mono);font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1.3}
 .kpi .s{font-size:12px;color:var(--muted)}
-.kpi.hero{border-color:var(--accent)}
+.kpi.hero{border-color:var(--accent);box-shadow:inset 0 3px 0 var(--accent-2)}
 .kpi.alert .v{color:var(--bad)}
 .meter{height:6px;border-radius:999px;background:var(--bg);overflow:hidden;margin-top:6px}
 .meter i{display:block;height:100%;background:var(--accent);border-radius:999px}
@@ -250,6 +253,7 @@ details.more[open]>summary{margin-bottom:12px}
 <div class="wrap">
   <header>
     <div>
+      <div class="brandbar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <h1>業務追蹤記錄</h1>
       <p class="sub" id="today"></p>
     </div>
