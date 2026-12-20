@@ -357,6 +357,8 @@ function setup() {
   sheetFor_(CONTACT_DEF);
   backfillCrm_();
   settingsSheet_();
+  reminderLogSheet_();
+  installReminderTrigger_();
   knowledgeSheet_();
   qaSheet_();
   qaSummarySheet_();
@@ -534,6 +536,9 @@ const SETTINGS_SHEET = '設定';
 const SETTINGS_SEED = [
   ['年度營收目標', '', '戰情室的年度目標（新台幣，例：60000000）。空白＝不顯示達成率'],
   ['停滯天數', '14', '商機超過幾天沒有更新就列為「停滯」'],
+  ['未更新提醒天數', '7', '商機超過幾天沒有更新，就寄 Email 提醒負責業務（每天 9:00 檢查；暫緩、失單、成交不提醒）'],
+  ['提醒副本', 'rickchen@reas.com.tw', '每封提醒信都 CC 給這些 Email（多個用逗號分隔）'],
+  ['提醒開關', '開', '填「關」就暫停寄送提醒信'],
 ];
 function settingsSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -546,6 +551,9 @@ function settingsSheet_() {
     sh.getRange(1, 1, 1, 3).setFontWeight('bold');
     sh.setColumnWidth(3, 420);
   }
+  const have = {};
+  sh.getDataRange().getDisplayValues().slice(1).forEach(r => have[String(r[0]).trim()] = true);
+  SETTINGS_SEED.forEach(r => { if (!have[r[0]]) sh.appendRow(r); });   // 補上新增的設定項目
   return sh;
 }
 function settings_() {
@@ -554,6 +562,149 @@ function settings_() {
   if (!sh) return out;
   sh.getDataRange().getDisplayValues().slice(1).forEach(r => { if (r[0]) out[String(r[0]).trim()] = String(r[1]).trim(); });
   return out;
+}
+
+/* =====================================================================
+ * 未更新提醒：每天 9:00 檢查，超過 N 天沒有更新的商機寄信提醒負責業務，CC 給「提醒副本」
+ * - 暫緩、失單、成交不提醒
+ * - 同一個商機 N 天內只提醒一次（記在「提醒記錄」分頁）
+ * ===================================================================== */
+
+const REMINDER_LOG_SHEET = '提醒記錄';
+const REMINDER_SKIP = ['暫緩', '失單', '成交', '暫停 / 流失'];
+const PLATFORM_URL = 'https://rickchen168.github.io/sales-visit-log/';
+
+function reminderLogSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(REMINDER_LOG_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(REMINDER_LOG_SHEET, ss.getNumSheets());
+    sh.appendRow(['寄送時間', '客戶公司', '收件人', '副本', '商機階段', '未更新天數', '最後更新']);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, 7).setFontWeight('bold');
+  }
+  return sh;
+}
+
+/** 每天 9:00 執行 sendStaleReminders（setup 會建立；重複執行不會重複建立）。 */
+function installReminderTrigger_() {
+  const exists = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'sendStaleReminders');
+  if (!exists) ScriptApp.newTrigger('sendStaleReminders').timeBased().everyDays(1).atHour(9).inTimezone('Asia/Taipei').create();
+}
+
+/** 解析試算表裡的時間文字（2026-10-02 0:54:10、2026/10/02 下午 3:10:00 等）。 */
+function parseTime_(t) {
+  const s = String(t || '');
+  const m = s.match(/(\d{4})\D(\d{1,2})\D(\d{1,2})(?:\D+?(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (!m) return null;
+  let h = Number(m[4] || 0);
+  if (/下午|PM/i.test(s) && h < 12) h += 12;
+  if (/上午|AM/i.test(s) && h === 12) h = 0;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), h, Number(m[5] || 0), Number(m[6] || 0));
+}
+
+/** 依客戶公司整理商機：最新一筆記錄＋最後一次業務活動時間（系統的階段轉換不算）。 */
+function staleProjects_(days) {
+  const values = recordsSheet_().getDataRange().getDisplayValues();
+  const byCo = {};
+  for (let i = 1; i < values.length; i++) {
+    const rec = {}; COLUMNS.forEach(([k], j) => rec[k] = values[i][j]);
+    const key = normName_(rec.company); if (!key) continue;
+    const t = parseTime_(rec.__ts);
+    const p = byCo[key] || (byCo[key] = { name: String(rec.company).trim(), latest: null, latestKey: '', activity: null, recs: [] });
+    p.recs.push(rec);
+    const k = (rec.visitDate || '') + ' ' + (t ? t.toISOString() : '');
+    if (k > p.latestKey) { p.latestKey = k; p.latest = rec; }
+    if (t && (!p.activity || t > p.activity)) p.activity = t;
+  }
+  const vs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VERSION_SHEET);
+  if (vs && vs.getLastRow() > 1) {
+    vs.getRange(2, 1, vs.getLastRow() - 1, 6).getDisplayValues().forEach(v => {
+      if (v[5] === '階段轉換' || v[5] === '出訪記錄') return;
+      const p = byCo[normName_(v[1])]; const t = parseTime_(v[0]);
+      if (p && t && (!p.activity || t > p.activity)) p.activity = t;
+    });
+  }
+  const now = new Date();
+  return Object.values(byCo).map(p => {
+    p.days = p.activity ? Math.floor((now - p.activity) / 86400000) : 999;
+    return p;
+  }).filter(p => p.latest && REMINDER_SKIP.indexOf(String(p.latest.stage).trim()) < 0 && p.days >= days);
+}
+
+/** 找負責業務的 Email：記錄上的帳號 → 「帳號」分頁用姓名比對 → 找不到就寄給副本（Rick）。 */
+function ownerEmail_(p, accounts) {
+  for (let i = p.recs.length - 1; i >= 0; i--) {
+    const e = String(p.recs[i].email || '').trim().toLowerCase();
+    if (e) return e;
+  }
+  const rep = String(p.latest.rep || '').trim();
+  const hit = accounts.find(a => a.name === rep);
+  return hit ? hit.email : '';
+}
+
+/** 每天由觸發條件執行。preview=true 時全部只寄給副本收件人，信件標註「預覽」，不寫提醒記錄。 */
+function sendStaleReminders(preview) {
+  preview = preview === true;
+  const st = settings_();
+  if (!preview && String(st['提醒開關'] || '開').trim() === '關') return 'off';
+  const days = Number(st['未更新提醒天數']) || 7;
+  const cc = String(st['提醒副本'] || 'rickchen@reas.com.tw').split(/[,，;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  const accounts = accountsSheet_().getDataRange().getDisplayValues().slice(1)
+    .map(r => ({ email: String(r[0]).trim().toLowerCase(), name: String(r[1]).trim() })).filter(a => a.email);
+
+  // 最近 N 天內已提醒過的商機不再寄
+  const log = reminderLogSheet_();
+  const recent = {};
+  if (log.getLastRow() > 1) log.getRange(2, 1, log.getLastRow() - 1, 2).getDisplayValues().forEach(r => {
+    const t = parseTime_(r[0]); if (t && (new Date() - t) < days * 86400000) recent[normName_(r[1])] = true;
+  });
+
+  const groups = {};
+  staleProjects_(days).forEach(p => {
+    if (!preview && recent[normName_(p.name)]) return;
+    const to = ownerEmail_(p, accounts) || cc[0];
+    (groups[to] = groups[to] || []).push(p);
+  });
+
+  const stamp = stamp_();
+  const logs = [];
+  let sent = 0;
+  Object.keys(groups).forEach(to => {
+    const list = groups[to].sort((a, b) => b.days - a.days);
+    const who = (accounts.find(a => a.email === to) || {}).name || '';
+    const rows = list.map(p => {
+      const L = p.latest, amt = Number(String(L.amount || '').replace(/[^\d.]/g, ''));
+      return '<tr>' + [p.name, L.stage || '—', amt ? amt.toLocaleString('en-US') : '—',
+        p.activity ? Utilities.formatDate(p.activity, 'Asia/Taipei', 'yyyy/MM/dd') : '—', p.days >= 999 ? '—' : p.days + ' 天',
+        L.nextAction || '—'].map(x => '<td style="padding:6px 10px;border-bottom:1px solid #d6e3ea">' + escHtml_(x) + '</td>').join('') + '</tr>';
+    }).join('');
+    const head = ['客戶公司', '商機階段', '預估金額', '最後更新', '未更新', '下一步行動']
+      .map(x => '<th style="padding:6px 10px;text-align:left;background:#e3f3fb;color:#17384c">' + x + '</th>').join('');
+    const html = '<div style="font-family:Arial,\'Noto Sans TC\',sans-serif;color:#17384c;font-size:14px;line-height:1.6">' +
+      (preview ? '<p style="color:#c8000e"><b>【預覽】這封只寄給你，原本收件人是：' + escHtml_(to) + '</b></p>' : '') +
+      '<p>' + escHtml_(who || '你好') + '，</p>' +
+      '<p>以下 ' + list.length + ' 個商機已超過 ' + days + ' 天沒有更新，請到業務管理平台補上最新進度（填一筆出訪記錄，或在「業務進度」更新狀態）。如果案子暫時不推進，請把商機階段改成「暫緩」或「失單」，就不會再收到提醒。</p>' +
+      '<table style="border-collapse:collapse;font-size:13px">' + '<tr>' + head + '</tr>' + rows + '</table>' +
+      '<p><a href="' + PLATFORM_URL + '" style="color:#087fae">開啟業務管理平台</a></p>' +
+      '<p style="color:#5a7683;font-size:12px">這是系統自動寄出的提醒，每天 9:00 檢查；同一個商機 ' + days + ' 天內只提醒一次。</p></div>';
+    const subject = (preview ? '【預覽】' : '') + '【業務管理平台】' + list.length + ' 個商機超過 ' + days + ' 天未更新';
+    const ccList = preview ? [] : cc.filter(x => x !== to);
+    const opts = { htmlBody: html, name: 'REAS 業務管理平台' };
+    if (ccList.length) opts.cc = ccList.join(',');
+    MailApp.sendEmail(preview ? cc[0] : to, subject, '請用支援 HTML 的信箱閱讀這封提醒。' + PLATFORM_URL, opts);
+    sent++;
+    if (!preview) list.forEach(p => logs.push([stamp, p.name, to, ccList.join(','), p.latest.stage, p.days, p.activity ? Utilities.formatDate(p.activity, 'Asia/Taipei', 'yyyy-MM-dd HH:mm') : '']));
+  });
+  if (logs.length) log.getRange(log.getLastRow() + 1, 1, logs.length, logs[0].length).setValues(logs);
+  return sent;
+}
+
+/** 在編輯器執行：把今天會寄的提醒全部只寄給「提醒副本」的第一個 Email 預覽，不寄給業務、不寫記錄。 */
+function previewStaleReminders() { return sendStaleReminders(true); }
+
+function escHtml_(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
 /* =====================================================================
