@@ -85,10 +85,24 @@ summary b{font-size:18px}summary small{font-size:14px;color:var(--soft)}
 dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;margin:0}dt{color:var(--soft);font-size:15px}dd{margin:0;overflow-wrap:anywhere}dd a{color:var(--accent)}
 .empty{padding:40px 0;color:var(--soft)}
 @media(max-width:560px){summary{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:20px;padding:4px;border-radius:12px;background:var(--field);border:1px solid var(--line)}
+.tabs button{border:0;background:transparent}.tabs [aria-selected=true]{background:var(--accent);color:var(--on)}
+select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);padding:8px 10px;max-width:100%}
+#filters{padding-top:0}#filters select{flex:1 1 140px}
+#ai{color:var(--soft);font-size:15px;margin:0 0 8px}#ai.err{color:var(--bad)}
+.sc{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;align-items:center;font-weight:700}
+.bg{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bg i{display:block;height:100%;background:var(--accent)}
+.meta{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 18px;font-size:15px;align-items:center}
+h3{font-size:17px;margin:0 0 10px}.pr{margin-bottom:12px}.pr p{margin:2px 0 0;font-size:15px;color:var(--soft)}
+.ad{white-space:pre-wrap;margin:0 0 12px}.ba{font-size:14px;color:var(--soft);margin:0 0 12px}
 </style>
 <main class="w" id="main" hidden>
+<div class="tabs" id="tabs" role="tablist" hidden><button role="tab" id="tAll">全部名片</button><button role="tab" id="tMine">我的名片</button></div>
 <div class="bar"><input id="q" type="search" placeholder="搜尋姓名、公司、職稱、電話、標籤" aria-label="搜尋"><button id="onlyCheck" aria-pressed="false">只看待確認</button><button id="csv">匯出 CSV</button><label class="btn">匯入 CSV<input class="pick" id="imp" type="file" accept=".csv,text/csv"></label></div>
-<p id="count">載入中…</p><ul id="list"></ul>
+<div class="bar" id="filters" hidden><select id="fInd" aria-label="產業分類"></select><select id="fUser" aria-label="新增帳號"></select>
+<select id="fScore" aria-label="匹配度"><option value="">全部匹配度</option><option value="80">80 以上</option><option value="60">60 以上</option><option value="40">40 以上</option></select>
+<select id="sort" aria-label="排序"><option value="new">最新新增</option><option value="score">匹配度高到低</option><option value="company">公司名稱</option></select></div>
+<p id="ai" role="status" hidden></p><p id="count">載入中…</p><ul id="list"></ul>
 </main>
 <script>{
 /* 獨立後端：../cards-script/Code.gs。只有 OAuth 用戶端 ID 與 ../index.html 相同 */
@@ -98,7 +112,7 @@ const DOMAIN='reas.com.tw';
 const F=[['name','姓名'],['nameEn','英文姓名'],['company','公司／單位'],['companyEn','公司英文名'],['dept','部門'],['title','職稱'],['mobile','手機'],['phone','電話'],['fax','傳真'],['email','Email'],['web','網站'],['taxId','統一編號'],['address','地址',1],['tags','標籤（用逗號分隔）',1],['note','備註',1],['check','待確認事項（確認後清空）',1]];
 const head=F.map(f=>f[1].split('（')[0]);
 const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
-let token='',user=null,cards=[],drafts=[],only=false,openId=null,editing=null,busy=false,stream=null,camWanted=false,n0=0;
+let token='',user=null,cards=[],all=[],view='mine',run=0,drafts=[],only=false,openId=null,editing=null,busy=false,stream=null,camWanted=false,n0=0;
 const say=(t,err)=>{$('msg').hidden=!t;$('msg').className=err?'err':'';$('msg').firstElementChild.textContent=t||''};
 const digits=s=>String(s||'').replace(/\D/g,''),norm=s=>String(s||'').replace(/\s/g,'').toLowerCase();
 const clean=o=>{const r={};for(const[k]of F)r[k]=String(o?.[k]??'').trim().slice(0,1000);return r};
@@ -106,14 +120,15 @@ const same=d=>cards.find(c=>(d.email&&norm(d.email)===norm(c.email)&&norm(d.name
 const store={get(){try{return sessionStorage.getItem('idToken')||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem('idToken',v):sessionStorage.removeItem('idToken')}catch(e){}}};
 
 /* ---------- 後端與登入 ---------- */
-const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不能使用。請改用 @${DOMAIN} 的公司 Google 帳號。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片管理 App的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',no_ai_key:()=>'尚未設定 AI 辨識金鑰，請管理者在 Apps Script 的指令碼屬性新增。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
+const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不能使用。請改用 @${DOMAIN} 的公司 Google 帳號。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片管理 App的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',admin_only:()=>'只有管理者可以查看全部名片。',no_ai_key:()=>'尚未設定 AI 辨識金鑰，請管理者在 Apps Script 的指令碼屬性新增。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
 const why=e=>(ERR[e?.error]||(()=>'連線失敗，請稍後再試。'))(e||{});
 async function api(action,extra){
   const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:token,...extra})});
   const o=await r.json().catch(()=>null);if(!o)throw{error:'bad_response'};if(!o.ok)throw o;return o;
 }
 function fail(e){if(/^auth_/.test(e?.error||''))leave();say(why(e),1)}
-function leave(){ // 登入過期時保留還沒存的辨識結果
+function leave(){run++;all=[];view='mine';
+   // 登入過期時保留還沒存的辨識結果
   token='';user=null;cards=[];store.set('');camStop();$('list').replaceChildren();
   $('gsi').hidden=false;for(const i of['who','scanBox','main','review'])$(i).hidden=true;$('lead').textContent=`請用公司 Google 帳號（@${DOMAIN}）登入。`;
 }
@@ -122,8 +137,8 @@ async function onToken(t){
   token=t;$('gsi').hidden=true;say('驗證帳號並載入名片…');
   try{const o=await api('cards');user=o.user;cards=o.cards;store.set(t)}catch(e){leave();say(why(e),1);return}
   say('');$('who').hidden=false;$('who').firstElementChild.textContent=user.name;
-  $('lead').textContent='拍下名片，核對後存入。一張照片最多放 6 張。這裡只顯示你自己新增的名片，管理者可以檢視全部名片。';
-  $('scanBox').hidden=$('main').hidden=false;draw();drawDrafts();
+  $('lead').textContent='拍下名片，核對後存入。一張照片最多放 6 張。'+(user.admin?'「全部名片」只有管理者看得到。':'這裡只顯示你自己新增的名片，管理者可以檢視全部名片。');
+  $('scanBox').hidden=$('main').hidden=false;$('tabs').hidden=!user.admin;setView(user.admin?'all':'mine');drawDrafts();
   if(!drafts.length&&matchMedia('(pointer:coarse)').matches)camStart(false);
 }
 const exp=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000||0}catch(e){return 0}};
@@ -201,21 +216,49 @@ const merge=d=>{d=clean(d);const c=same(d);if(!c)return d;const p={id:c.id};
 $('dropAll').onclick=()=>{drafts=[];drawDrafts();say('');if(camWanted)camStart(false)};
 $('saveAll').onclick=async()=>{
   $('saveAll').disabled=true;say('存入中…');
-  try{const n=drafts.length;cards=(await api('cardSave',{items:drafts.map(x=>merge(x.d))})).cards;drafts=[];drawDrafts();draw();say(`已存入 ${n} 張名片。`);if(camWanted)camStart(false)}
+  try{const n=drafts.length;cards=(await api('cardSave',{items:drafts.map(x=>merge(x.d))})).cards;drafts=[];drawDrafts();draw();say(`已存入 ${n} 張名片。`);reload();if(camWanted)camStart(false)}
   catch(e){fail(e)}
   $('saveAll').disabled=false;
 };
 
 /* ---------- 清單 ---------- */
-const show=()=>{const q=norm($('q').value),qd=digits($('q').value);
-  return cards.filter(c=>(!only||c.check)&&(!q||F.some(([k])=>norm(c[k]).includes(q))||(qd.length>3&&qd.length===q.replace(/[-+()#]/g,'').length&&['mobile','phone'].some(k=>digits(c[k]).includes(qd)))))
-    .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))||String(a.company).localeCompare(String(b.company),'zh-Hant'))};
+const pool=()=>view==='all'?all:cards,sc=c=>c.analysis?c.analysis.score:-1;
+const show=()=>{const q=norm($('q').value),qd=digits($('q').value),A=view==='all',i=A&&$('fInd').value,u=A&&$('fUser').value,m=A?+$('fScore').value:0,o=A?$('sort').value:'new';
+  return pool().filter(c=>(!only||c.check)&&(!i||c.analysis?.industry===i)&&(!u||c.createdBy===u)&&(!m||sc(c)>=m)&&(!q||F.some(([k])=>norm(c[k]).includes(q))||(A&&(norm(c.createdBy).includes(q)||norm(c.analysis?.advice).includes(q)||(c.analysis?.products||[]).some(p=>norm(p.name).includes(q))))||(qd.length>3&&qd.length===q.replace(/[-+()#]/g,'').length&&['mobile','phone'].some(k=>digits(c[k]).includes(qd)))))
+    .sort((a,b)=>(o==='score'?sc(b)-sc(a):o==='company'?String(a.company).localeCompare(String(b.company),'zh-Hant'):0)||String(b.createdAt).localeCompare(String(a.createdAt))||String(a.company).localeCompare(String(b.company),'zh-Hant'))};
+
+/* ---------- 全部名片與 AI 分析（只有管理者，後端也會檢查） ---------- */
+const ai=(t,err)=>{$('ai').hidden=!t||view!=='all';$('ai').className=err?'err':'';$('ai').textContent=t||''};
+function setView(v){run++;view=v;openId=null;editing=null;ai('');for(const[i,k]of[['tAll','all'],['tMine','mine']])$(i).setAttribute('aria-selected',v===k);$('filters').hidden=v!=='all';draw();reload()}
+$('tAll').onclick=()=>setView('all');$('tMine').onclick=()=>setView('mine');
+async function reload(){
+  if(!user?.admin||view!=='all')return;const me=++run;if(!all.length)$('count').textContent='載入全部名片…';let o;
+  try{o=await api('adminCards')}catch(e){if(me===run){if(/^auth_/.test(e?.error||''))fail(e);else ai(why(e),1)}return}
+  if(me!==run)return;all=o.cards;
+  for(const[i,t,L]of[['fInd','全部產業',o.industries],['fUser','全部帳號',[...new Set(all.map(c=>c.createdBy))].sort()]]){const v=$(i).value;$(i).replaceChildren(new Option(t,''),...L.map(x=>new Option(x,x)));$(i).value=L.includes(v)?v:''}
+  draw();const ids=all.filter(c=>!c.analysis||c.analysis.stale).map(c=>c.id);
+  if(!ids.length){ai('');return}if(!o.aiReady){ai(ERR.no_ai_key(),1);return}
+  const q=[];for(let i=0;i<ids.length;i+=3)q.push(ids.slice(i,i+3));let done=0,err=null,miss=0;const prog=()=>ai(`AI 分析中（${done}／${ids.length}），每張約需 10 秒…`);prog();
+  const work=async()=>{while(q.length&&!err&&me===run){const g=q.shift();
+    try{const a=(await api('adminAnalyze',{ids:g})).analysis;if(me!==run)return;for(const c of all)if(a[c.id])c.analysis=a[c.id];miss+=g.filter(i=>!a[i]).length;done+=g.length;prog();if(!editing)draw()}catch(e){err=e}}};
+  await Promise.all([work(),work()]);if(me!==run)return;
+  if(err){if(/^auth_/.test(err.error||''))fail(err);else ai(why(err)+' 重新整理會接著分析。',1)}else ai(miss?`有 ${miss} 張沒有分析成功，重新整理會再試一次。`:'',!!miss);
+}
+const bar=n=>el('span',{className:'sc'},String(n),el('span',{className:'bg'},el('i',{style:`width:${Math.max(0,Math.min(100,+n||0))}%`})));
+function insight(c){
+  const a=c.analysis,R=el('div'),b=el('button',{textContent:a?'重新分析':'開始分析'});
+  if(a)R.append(el('h3',{textContent:'產品匹配度'}),...a.products.map(p=>el('div',{className:'pr'},el('b',{textContent:p.name}),bar(p.score),el('p',{textContent:p.reason}))),el('h3',{textContent:'銷售建議'}),el('p',{className:'ad',textContent:a.advice}),el('p',{className:'ba',textContent:`判斷依據：${a.basis}（AI 依名片資訊推估，${a.analyzedAt} 分析）`}));
+  else R.append(el('p',{textContent:'尚未分析。'}));
+  b.onclick=async()=>{b.disabled=true;b.textContent='分析中…';try{const r=(await api('adminAnalyze',{ids:[c.id]})).analysis[c.id];if(!r)throw{error:'scan_unreadable'};c.analysis=r;draw()}catch(e){b.disabled=false;b.textContent='重新分析';fail(e)}};
+  R.append(b);return R;
+}
+for(const i of['fInd','fUser','fScore','sort'])$(i).onchange=()=>draw();
 function detail(c){
   const b=el('div',{className:'body'});
   if(editing?.id===c.id){
     b.append(form(editing.d,'e',(k,v)=>{editing.d[k]=v}));
     const s=el('button',{className:'main',textContent:'儲存'}),x=el('button',{textContent:'取消'});
-    s.onclick=async()=>{s.disabled=true;s.textContent='儲存中…';try{cards=(await api('cardSave',{items:[{id:c.id,...clean(editing.d)}]})).cards;editing=null;say('已更新。');draw()}catch(e){s.disabled=false;s.textContent='儲存';fail(e)}};
+    s.onclick=async()=>{s.disabled=true;s.textContent='儲存中…';try{cards=(await api('cardSave',{items:[{id:c.id,...clean(editing.d)}]})).cards;editing=null;say('已更新。');draw();reload()}catch(e){s.disabled=false;s.textContent='儲存';fail(e)}};
     x.onclick=()=>{editing=null;draw()};b.append(el('div',{className:'row'},s,x));return b}
   if(c.check)b.append(el('p',{className:'warn',style:'margin:0',textContent:'待確認：'+c.check}));
   const L=el('dl');
@@ -231,17 +274,19 @@ function detail(c){
   ed.onclick=()=>{editing={id:c.id,d:clean(c)};draw()};
   cp.onclick=async()=>{try{await navigator.clipboard.writeText(F.map(([k],i)=>c[k]&&k!=='check'?head[i]+'：'+c[k]:'').filter(Boolean).join('\n'));cp.textContent='已複製'}catch(e){cp.textContent='無法複製'}};
   rm.onclick=async()=>{if(!rm.dataset.sure){rm.dataset.sure=1;rm.textContent='確定刪除？再按一次';return}
-    rm.disabled=true;try{cards=(await api('cardDelete',{id:c.id})).cards;openId=null;say('已刪除。');draw()}catch(e){rm.disabled=false;fail(e)}};
-  b.append(el('div',{className:'row',style:'margin:0'},ed,cp,rm));return b;
+    rm.disabled=true;try{cards=(await api('cardDelete',{id:c.id})).cards;openId=null;say('已刪除。');all=all.filter(x=>x.id!==c.id);draw()}catch(e){rm.disabled=false;fail(e)}};
+  if(view==='all')b.append(insight(c));
+  b.append(el('div',{className:'row',style:'margin:0'},...(c.createdBy===user.email?[ed,cp,rm]:[cp])));return b;
 }
 function draw(){
-  const r=show();$('count').textContent=r.length===cards.length?`共 ${cards.length} 張`:`符合 ${r.length} 張，共 ${cards.length} 張`;
-  $('onlyCheck').textContent=`只看待確認（${cards.filter(c=>c.check).length}）`;$('csv').hidden=!cards.length;
+  const P=pool(),r=show();$('count').textContent=r.length===P.length?`共 ${P.length} 張`:`符合 ${r.length} 張，共 ${P.length} 張`;
+  $('onlyCheck').textContent=`只看待確認（${P.filter(c=>c.check).length}）`;$('csv').hidden=!P.length;
   $('list').replaceChildren(...(r.length?r.map(c=>{
     const d=el('details',{open:openId===c.id}),s=el('summary',{},el('span',{},el('b',{textContent:c.name||c.company}),' ',el('small',{textContent:c.nameEn||''})),el('span',{},c.name?c.company||'':'',' ',el('small',{textContent:[c.dept,c.title].filter(Boolean).join(' ')}),c.check?el('span',{className:'flag',textContent:' 待確認'}):''));
+    if(view==='all'){const a=c.analysis;s.append(el('span',{className:'meta'},el('span',{textContent:a?a.industry:'待分析'}),a?bar(a.score):'',el('small',{textContent:a?.products[0]?.name||''}),el('small',{textContent:c.createdBy.split('@')[0]+'　'+c.createdAt})))}
     d.append(s);if(d.open)d.append(detail(c));
     d.ontoggle=()=>{if(d.open){openId=c.id;if(!d.children[1])d.append(detail(c))}else if(openId===c.id){openId=null;if(editing?.id===c.id)editing=null}};
-    return el('li',{},d)}):[el('li',{className:'empty',textContent:cards.length?'沒有符合的名片。':'還沒有名片。按上方「掃描名片」，或匯入 CSV。'})]));
+    return el('li',{},d)}):[el('li',{className:'empty',textContent:P.length?'沒有符合的名片。':'還沒有名片。按上方「掃描名片」，或匯入 CSV。'})]));
 }
 $('q').oninput=draw;
 $('onlyCheck').onclick=()=>{only=!only;$('onlyCheck').setAttribute('aria-pressed',only);draw()};
@@ -249,7 +294,7 @@ $('onlyCheck').onclick=()=>{only=!only;$('onlyCheck').setAttribute('aria-pressed
 /* ---------- CSV ---------- */
 $('csv').onclick=()=>{
   const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},t=new Date(),p=n=>String(n).padStart(2,'0');
-  const u=URL.createObjectURL(new Blob(['\ufeff'+[head,...show().map(c=>F.map(([k])=>c[k]))].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
+  const u=URL.createObjectURL(new Blob(['\ufeff'+[view==='all'?[...head,'新增帳號','新增時間','產業分類','匹配度','產品匹配','銷售建議','判斷依據']:head,...show().map(c=>{const a=c.analysis;return[...F.map(([k])=>c[k]),...(view==='all'?[c.createdBy,c.createdAt,a?.industry,a?.score,(a?.products||[]).map(x=>`${x.name} ${x.score}：${x.reason}`).join('\n'),a?.advice,a?.basis]:[])]})].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
   el('a',{href:u,download:`名片管理_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}.csv`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 function parse(t){const R=[];let r=[],v='',q=false;t=t.replace(/^\ufeff/,'');
   for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}
@@ -262,7 +307,7 @@ $('imp').onchange=async e=>{
   const items=R.map(r=>{const o={};r.forEach((v,j)=>{if(col[j]>=0)o[F[col[j]][0]]=v.replace(/^'(?=[=+\-@])/,'')});return o}).filter(o=>o.name||o.company);
   if(!items.length){say('CSV 裡沒有名片資料。',1);return}
   busy=true;try{for(let i=0;i<items.length;i+=100){say(`匯入中（${i}／${items.length}）…`);cards=(await api('cardSave',{items:items.slice(i,i+100).map(merge)})).cards}say(`已匯入 ${items.length} 張名片。`)}catch(x){fail(x)}
-  busy=false;if(user)draw()};
+  busy=false;if(user){draw();reload()}};
 addEventListener('beforeunload',e=>{if(drafts.length)e.preventDefault()});
 
 const saved=store.get();if(exp(saved)>Date.now()+60000)onToken(saved);
