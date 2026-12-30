@@ -3,6 +3,13 @@
 <title>名片管理後台｜REAS 睿思智慧</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+/* App 內建瀏覽器（LINE 等）無法完成 Google 登入：LINE 自動改用外部瀏覽器，其他的顯示說明 */
+var IN_APP=/\bLine\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|; wv\)/i.test(navigator.userAgent);
+(function(){var u=new URL(location.href),k='openExternalBrowser';
+if(/\bLine\//i.test(navigator.userAgent)){if(!u.searchParams.has(k)){u.searchParams.set(k,'1');location.replace(u)}}
+else if(u.searchParams.has(k)){u.searchParams.delete(k);history.replaceState(null,'',u)}})();
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1a22);--ink:light-dark(#17384c,#e4eef3);--soft:light-dark(#5a7683,#9db3bf);--line:light-dark(#d6e3ea,#27404f);--field:light-dark(#f4f8fa,#14242e);--navy:#17384c;--accent:light-dark(#087fae,#3bb4ec);--on:light-dark(#ffffff,#062130);--bad:light-dark(#c8000e,#ff7a80);--warn:light-dark(#8a5f00,#f8c25a)}
@@ -142,6 +149,12 @@ $('csv').onclick=()=>{
   const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
   el('a',{href:u,download:`名片總表_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}.csv`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 const exp=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000||0}catch(e){return 0}};
+function outside(){ // App 內建瀏覽器：不顯示登不進去的按鈕，改給開啟方式
+  const u=location.origin+location.pathname,cp=el('button',{textContent:'複製網址'}),k=[];
+  if(/Android/i.test(navigator.userAgent))k.push(el('a',{className:'btn',href:`intent://${location.host}${location.pathname}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`,textContent:'用瀏覽器開啟',style:'text-decoration:none'}));
+  cp.onclick=async()=>{try{await navigator.clipboard.writeText(u);cp.textContent='已複製，請貼到瀏覽器'}catch(e){cp.textContent='請長按下方網址複製'}};
+  $('gsi').replaceChildren(el('p',{textContent:'目前是在 App 的內建瀏覽器中，Google 不支援在這裡登入。請改用 Chrome 或 Safari 開啟。',style:'color:#fff;margin-bottom:12px'}),el('div',{className:'row',style:'display:flex;flex-wrap:wrap;gap:10px'},...k,cp),el('p',{textContent:u,style:'margin-top:12px;overflow-wrap:anywhere;user-select:all'}));
+}
 function init(){
   if(!window.google?.accounts?.id){if(++n0===50)say('Google 登入載入較慢，請檢查網路或重新整理頁面。',1);setTimeout(init,200);return}
   if(n0>=50)say('');
@@ -150,5 +163,5 @@ function init(){
   if(!token)google.accounts.id.prompt();
 }
 const saved=store.get();if(exp(saved)>Date.now()+60000)onToken(saved);
-init();
+IN_APP?outside():init();
 }</script></body></html>
