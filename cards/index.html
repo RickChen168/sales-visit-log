@@ -1,20 +1,257 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
+<title>名片資料庫｜REAS 睿思智慧</title>
+<meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>名片掃描｜REAS 睿思智慧</title>
-<!-- 只轉址到名片資料庫；聯絡人資料不放在這個公開 repo -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#17384c;color:#fff;font:17px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;text-align:center}
-.logo{background:#fff;border-radius:8px;padding:6px 10px;height:44px;width:auto;margin-bottom:18px}
-a{display:inline-block;margin:18px 0;padding:22px 40px;border-radius:14px;background:#00a0e8;color:#062130;font-size:22px;font-weight:700;text-decoration:none}
-p{margin:0 20px;color:#c5d8e2}h1{margin:0;font-size:32px}
-.strip{position:fixed;inset:auto 0 0;height:8px;background:linear-gradient(90deg,#00a0e8 25%,#10a860 25% 50%,#f8b028 50% 75%,#e00010 75%)}
-</style></head><body><main>
-<img class="logo" src="https://www.reas.com.tw/assets/reas-logo.webp" alt="REAS 睿思智慧" width="142" height="41" onerror="this.hidden=true">
-<h1>名片掃描</h1>
-<a href="https://claude.ai/artifact/Qrad9EYn98rVzo66pKb5RS">開啟掃描</a>
-<p>需要登入有權限的 Claude 帳號</p>
-</main><div class="strip"></div>
-<script>location.replace(document.querySelector('a').href)</script>
-</body></html>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1a22);--ink:light-dark(#17384c,#e4eef3);--soft:light-dark(#5a7683,#9db3bf);--line:light-dark(#d6e3ea,#27404f);--field:light-dark(#f4f8fa,#14242e);--navy:#17384c;--accent:light-dark(#087fae,#3bb4ec);--on:light-dark(#ffffff,#062130);--bad:light-dark(#c8000e,#ff7a80);--warn:light-dark(#8a5f00,#f8c25a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.w{max-width:1000px;margin:auto;padding:0 max(16px,4vw)}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.main{background:var(--accent);color:var(--on);border-color:var(--accent)}button.bad{color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-height:44px}
+:focus-visible,.btn:focus-within{outline:3px solid #00a0e8;outline-offset:2px}
+.pick{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
+<style>
+header{background:var(--navy);color:#fff;padding:22px 0 0}
+.brand{font-weight:700;font-size:15px;margin:0 0 10px!important;color:#fff!important}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);height:6px;margin-top:26px}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px;font-weight:700}
+header p{margin:0;color:#c5d8e2}
+.scan{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-top:20px}
+.scan .btn{min-height:104px;border:0;border-radius:14px;font-size:22px;background:#00a0e8;color:#062130;text-align:center}
+.scan label.btn{font-size:16px;background:transparent;color:#fff;border:1.5px solid #6f93a6}
+.scan svg{width:34px;height:34px;flex:none}
+#msg{margin-top:14px;padding:12px 14px;border-radius:10px;background:#24506a;color:#fff;display:flex;gap:12px;align-items:center;justify-content:space-between}
+#msg.err{background:#fde4e5;color:#8f000a}
+</style>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.logo{background:#fff;border-radius:8px;padding:5px 9px;height:42px;width:auto;display:block}
+#who{font-size:14px;color:#c5d8e2;display:flex;align-items:center;gap:10px}#who button{background:transparent;color:#fff;border-color:#6f93a6}
+#gsi{margin-top:20px;min-height:44px;color-scheme:light}
+#live{margin-top:20px;position:relative;border-radius:14px;overflow:hidden;background:#000}
+#live video{display:block;width:100%;max-height:56vh;object-fit:contain}
+#live .row{position:absolute;inset:auto 0 12px;justify-content:center;margin:0}
+#live .shot{background:#00a0e8;color:#062130;border:0;font-size:20px;min-height:56px;padding:8px 34px}
+</style>
+<header><div class="w">
+<div class="top"><img class="logo" src="https://www.reas.com.tw/assets/reas-logo.webp" alt="REAS 睿思智慧" width="142" height="41"><div id="who" hidden><span></span><button id="logout">登出</button></div></div>
+<h1>名片資料庫</h1><p id="lead">請用公司 Google 帳號（@reas.com.tw）登入。</p>
+<div id="gsi"></div>
+<div id="live" hidden><video id="video" playsinline muted autoplay></video><div class="row"><button class="shot" id="shot">拍照辨識</button><button id="camOff">關閉鏡頭</button></div></div>
+<div class="scan" hidden id="scanBox">
+<button class="btn" id="camOn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2.5L9 4h6l1.500 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.500" r="3.500"/></svg>掃描名片</button><input class="pick" id="cam" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+<label class="btn">選擇照片<input class="pick" id="album" type="file" accept="image/*" multiple></label>
+</div>
+<div id="msg" role="status" hidden><span></span></div>
+</div><div class="strip" aria-hidden="true"><i style="background:#00a0e8"></i><i style="background:#10a860"></i><i style="background:#f8b028"></i><i style="background:#e00010"></i></div></header>
+<style>
+#review{border-bottom:1px solid var(--line);padding:24px 0}
+h2{font-size:22px;margin:0 0 12px;line-height:1.2}
+.draft{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.f label{font-size:14px;color:var(--soft)}.f .wide{grid-column:1/-1}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.warn{color:var(--warn);font-size:15px;margin:0 0 12px}
+</style>
+<section id="review" hidden><div class="w"><h2>核對辨識結果</h2><div id="drafts"></div>
+<div class="row"><button class="main" id="saveAll">全部存入資料庫</button><button id="dropAll">全部捨棄</button></div></div></section>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:20px 0 12px}
+.bar input{flex:1 1 240px;width:auto}
+.bar [aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+#count{color:var(--soft);font-size:15px;margin:0 0 4px}
+#list{list-style:none;margin:0;padding:0 0 70px}
+#list>li{border-top:1px solid var(--line)}
+summary{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.9fr);gap:4px 18px;padding:14px 0;cursor:pointer;list-style:none;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary b{font-size:18px}summary small{font-size:14px;color:var(--soft)}
+.flag{color:var(--warn);font-size:14px;font-weight:600}
+.body{padding:0 0 18px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.body img{max-width:min(100%,420px);border-radius:10px;border:1px solid var(--line)}
+dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;margin:0}dt{color:var(--soft);font-size:15px}dd{margin:0;overflow-wrap:anywhere}dd a{color:var(--accent)}
+.empty{padding:40px 0;color:var(--soft)}
+@media(max-width:560px){summary{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="w" id="main" hidden>
+<div class="bar"><input id="q" type="search" placeholder="搜尋姓名、公司、職稱、電話、標籤" aria-label="搜尋"><button id="onlyCheck" aria-pressed="false">只看待確認</button><button id="csv">匯出 CSV</button><label class="btn">匯入 CSV<input class="pick" id="imp" type="file" accept=".csv,text/csv"></label></div>
+<p id="count">載入中…</p><ul id="list"></ul>
+</main>
+<script>{
+/* 與 ../index.html 使用同一個後端與 OAuth 用戶端 ID */
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxVK63k8FkfJiuT4fmzechyJKzq-c1PbCl-nzzHjbHpg61J56bPfVKz5Xxku0GsuwdS/exec';
+const GOOGLE_CLIENT_ID='90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.googleusercontent.com';
+const DOMAIN='reas.com.tw';
+const F=[['name','姓名'],['nameEn','英文姓名'],['company','公司／單位'],['companyEn','公司英文名'],['dept','部門'],['title','職稱'],['mobile','手機'],['phone','電話'],['fax','傳真'],['email','Email'],['web','網站'],['taxId','統一編號'],['address','地址',1],['tags','標籤（用逗號分隔）',1],['note','備註',1],['check','待確認事項（確認後清空）',1]];
+const head=F.map(f=>f[1].split('（')[0]);
+const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+let token='',user=null,cards=[],drafts=[],only=false,openId=null,editing=null,busy=false,stream=null,camWanted=false,n0=0;
+const say=(t,err)=>{$('msg').hidden=!t;$('msg').className=err?'err':'';$('msg').firstElementChild.textContent=t||''};
+const digits=s=>String(s||'').replace(/\D/g,''),norm=s=>String(s||'').replace(/\s/g,'').toLowerCase();
+const clean=o=>{const r={};for(const[k]of F)r[k]=String(o?.[k]??'').trim().slice(0,1000);return r};
+const same=d=>cards.find(c=>(d.email&&norm(d.email)===norm(c.email)&&norm(d.name)===norm(c.name))||(digits(d.mobile).length>7&&digits(d.mobile)===digits(c.mobile))||(d.name&&norm(d.name)===norm(c.name)&&norm(d.company)===norm(c.company)));
+const store={get(){try{return sessionStorage.getItem('idToken')||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem('idToken',v):sessionStorage.removeItem('idToken')}catch(e){}}};
+
+/* ---------- 後端與登入 ---------- */
+const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不在允許名單。請管理者把它加到試算表「帳號」分頁。`,card_forbidden:e=>`這個帳號（${e.email||''}）不能使用名片資料庫。限 @${DOMAIN} 公司帳號，且身份別是「睿思智慧」。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片資料庫的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
+const why=e=>(ERR[e?.error]||(()=>'連線失敗，請稍後再試。'))(e||{});
+async function api(action,extra){
+  const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:token,...extra})});
+  const o=await r.json().catch(()=>null);if(!o)throw{error:'bad_response'};if(!o.ok)throw o;return o;
+}
+function fail(e){if(/^auth_/.test(e?.error||''))leave();say(why(e),1)}
+function leave(){ // 登入過期時保留還沒存的辨識結果
+  token='';user=null;cards=[];store.set('');camStop();$('list').replaceChildren();
+  $('gsi').hidden=false;for(const i of['who','scanBox','main','review'])$(i).hidden=true;$('lead').textContent=`請用公司 Google 帳號（@${DOMAIN}）登入。`;
+}
+$('logout').onclick=()=>{drafts=[];leave();say('');try{google.accounts.id.disableAutoSelect()}catch(e){}};
+async function onToken(t){
+  token=t;$('gsi').hidden=true;say('驗證帳號並載入名片…');
+  try{const o=await api('cards');user=o.user;cards=o.cards;store.set(t)}catch(e){leave();say(why(e),1);return}
+  say('');$('who').hidden=false;$('who').firstElementChild.textContent=user.name;
+  $('lead').textContent='拍下名片，核對後存入。一張照片可以放多張名片，建議一次不超過 6 張。';
+  $('scanBox').hidden=$('main').hidden=false;draw();drawDrafts();
+  if(!drafts.length&&matchMedia('(pointer:coarse)').matches)camStart(false);
+}
+const exp=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000||0}catch(e){return 0}};
+function init(){
+  if(!window.google?.accounts?.id){if(++n0===50)say('Google 登入載入較慢，請檢查網路或重新整理頁面。',1);setTimeout(init,200);return}
+  if(n0>=50)say('');
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:r=>onToken(r.credential),auto_select:true,hd:DOMAIN});
+  google.accounts.id.renderButton($('gsi'),{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW'});
+  if(!token)google.accounts.id.prompt();
+}
+
+/* ---------- 鏡頭 ---------- */
+async function camStart(fallback){
+  if(stream||busy)return;
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw 0;
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}}});
+    if(!user||busy){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;camWanted=true;$('video').srcObject=s;$('live').hidden=false;$('scanBox').hidden=true;await $('video').play().catch(()=>{});
+  }catch(e){camWanted=false;if(fallback)$('cam').click()}
+}
+function camStop(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;$('live').hidden=true;$('scanBox').hidden=!user}
+$('camOn').onclick=()=>camStart(true);
+$('camOff').onclick=()=>{camWanted=false;camStop()};
+$('shot').onclick=()=>{const v=$('video');if(!v.videoWidth)return;
+  const c=el('canvas',{width:v.videoWidth,height:v.videoHeight});c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(b=>{camStop();if(b)scan([b])},'image/jpeg',.92)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(stream)camStop()}else if(camWanted&&user&&!drafts.length)camStart(false)});
+
+/* ---------- 辨識 ---------- */
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{const im=new Image();im.src=url;await im.decode();
+    const s=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight)),c=el('canvas',{width:Math.round(im.naturalWidth*s),height:Math.round(im.naturalHeight*s)});
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.88).split(',')[1];
+  }catch(e){throw{error:'bad_image'}}finally{URL.revokeObjectURL(url)}
+}
+async function scan(files){
+  if(!files.length||busy||!user)return;
+  busy=true;let n=0,err=null;$('camOn').disabled=true;
+  try{for(let i=0;i<files.length;i++){
+    say(`辨識中${files.length>1?`（${i+1}／${files.length}）`:''}，約需 10 到 30 秒…`);
+    for(const c of(await api('cardScan',{image:await shrink(files[i])})).cards){drafts.push({key:'d'+Math.random().toString(36).slice(2),d:clean(c)});n++}
+    drawDrafts();
+  }}catch(e){err=e}
+  busy=false;$('camOn').disabled=false;
+  if(err)fail(err);else say(n?`辨識到 ${n} 張名片，請核對後存入。`:'照片裡沒有辨識到名片，請靠近一點再拍一次。',!n);
+  if(n&&user)$('review').scrollIntoView({behavior:'smooth'});else if(!err&&camWanted)camStart(false);
+}
+for(const i of['cam','album'])$(i).onchange=e=>{const f=[...e.target.files];e.target.value='';camStop();scan(f)};
+
+function form(data,pre,on){
+  const g=el('div',{className:'f'});
+  for(const[k,l,w]of F){const inp=el(w?'textarea':'input',{id:pre+'-'+k,value:data[k]||'',rows:k==='address'||k==='tags'?1:2});inp.oninput=()=>on(k,inp.value);g.append(el('label',{className:w?'wide':''},l,inp))}
+  return g;
+}
+function drawDrafts(){
+  $('review').hidden=!drafts.length||!user;
+  $('drafts').replaceChildren(...drafts.map(x=>{
+    const box=el('div',{className:'draft'}),dup=same(x.d);
+    if(dup)box.append(el('p',{className:'warn',textContent:`資料庫已有「${dup.name}／${dup.company}」。存入時會更新該筆，空白欄位保留原值。`}));
+    if(x.d.check)box.append(el('p',{className:'warn',textContent:'待確認：'+x.d.check}));
+    box.append(form(x.d,x.key,(k,v)=>{x.d[k]=v}));
+    const rm=el('button',{className:'bad',textContent:'捨棄這張'});rm.onclick=()=>{drafts=drafts.filter(y=>y!==x);drawDrafts()};
+    box.append(el('div',{className:'row'},rm));return box}));
+}
+const merge=d=>{d=clean(d);const c=same(d);if(!c)return d;const p={id:c.id};
+  for(const[k]of F)if(d[k])p[k]=(k==='tags'||k==='note')&&c[k]?(c[k].includes(d[k])?c[k]:c[k]+(k==='tags'?'、':'；')+d[k]):d[k];return p};
+$('dropAll').onclick=()=>{drafts=[];drawDrafts();say('');if(camWanted)camStart(false)};
+$('saveAll').onclick=async()=>{
+  $('saveAll').disabled=true;say('存入中…');
+  try{const n=drafts.length;cards=(await api('cardSave',{items:drafts.map(x=>merge(x.d))})).cards;drafts=[];drawDrafts();draw();say(`已存入 ${n} 張名片。`);if(camWanted)camStart(false)}
+  catch(e){fail(e)}
+  $('saveAll').disabled=false;
+};
+
+/* ---------- 清單 ---------- */
+const show=()=>{const q=norm($('q').value),qd=digits($('q').value);
+  return cards.filter(c=>(!only||c.check)&&(!q||F.some(([k])=>norm(c[k]).includes(q))||(qd.length>3&&qd.length===q.replace(/[-+()#]/g,'').length&&['mobile','phone'].some(k=>digits(c[k]).includes(qd)))))
+    .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))||String(a.company).localeCompare(String(b.company),'zh-Hant'))};
+function detail(c){
+  const b=el('div',{className:'body'});
+  if(editing?.id===c.id){
+    b.append(form(editing.d,'e',(k,v)=>{editing.d[k]=v}));
+    const s=el('button',{className:'main',textContent:'儲存'}),x=el('button',{textContent:'取消'});
+    s.onclick=async()=>{s.disabled=true;s.textContent='儲存中…';try{cards=(await api('cardSave',{items:[{id:c.id,...clean(editing.d)}]})).cards;editing=null;say('已更新。');draw()}catch(e){s.disabled=false;s.textContent='儲存';fail(e)}};
+    x.onclick=()=>{editing=null;draw()};b.append(el('div',{className:'row'},s,x));return b}
+  if(c.check)b.append(el('p',{className:'warn',style:'margin:0',textContent:'待確認：'+c.check}));
+  const L=el('dl');
+  F.forEach(([k],i)=>{if(!c[k]||k==='check')return;const v=String(c[k]),dd=el('dd');
+    if(k==='email')dd.append(el('a',{href:'mailto:'+encodeURIComponent(v).replace('%40','@'),textContent:v}));
+    else if(k==='mobile'||k==='phone')v.split(' / ').forEach((p,j)=>{if(j)dd.append(' / ');dd.append(el('a',{href:'tel:'+p.split('#')[0].replace('(0)','').replace(/[^\d+]/g,''),textContent:p}))});
+    else if(k==='web'&&/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}/i.test(v))dd.append(el('a',{href:'https://'+v.replace(/^https?:\/\//i,''),target:'_blank',rel:'noopener',textContent:v}));
+    else dd.textContent=v;
+    L.append(el('dt',{textContent:head[i]}),dd)});
+  if(c.createdBy)L.append(el('dt',{textContent:'建立者'}),el('dd',{textContent:c.createdBy+'　'+c.createdAt}));
+  b.append(L);
+  const ed=el('button',{textContent:'編輯'}),cp=el('button',{textContent:'複製'}),rm=el('button',{className:'bad',textContent:'刪除'});
+  ed.onclick=()=>{editing={id:c.id,d:clean(c)};draw()};
+  cp.onclick=async()=>{try{await navigator.clipboard.writeText(F.map(([k],i)=>c[k]&&k!=='check'?head[i]+'：'+c[k]:'').filter(Boolean).join('\n'));cp.textContent='已複製'}catch(e){cp.textContent='無法複製'}};
+  rm.onclick=async()=>{if(!rm.dataset.sure){rm.dataset.sure=1;rm.textContent='確定刪除？再按一次';return}
+    rm.disabled=true;try{cards=(await api('cardDelete',{id:c.id})).cards;openId=null;say('已刪除。');draw()}catch(e){rm.disabled=false;fail(e)}};
+  b.append(el('div',{className:'row',style:'margin:0'},ed,cp,rm));return b;
+}
+function draw(){
+  const r=show();$('count').textContent=r.length===cards.length?`共 ${cards.length} 張`:`符合 ${r.length} 張，共 ${cards.length} 張`;
+  $('onlyCheck').textContent=`只看待確認（${cards.filter(c=>c.check).length}）`;$('csv').hidden=!cards.length;
+  $('list').replaceChildren(...(r.length?r.map(c=>{
+    const d=el('details',{open:openId===c.id}),s=el('summary',{},el('span',{},el('b',{textContent:c.name||c.company}),' ',el('small',{textContent:c.nameEn||''})),el('span',{},c.name?c.company||'':'',' ',el('small',{textContent:[c.dept,c.title].filter(Boolean).join(' ')}),c.check?el('span',{className:'flag',textContent:' 待確認'}):''));
+    d.append(s);if(d.open)d.append(detail(c));
+    d.ontoggle=()=>{if(d.open){openId=c.id;if(!d.children[1])d.append(detail(c))}else if(openId===c.id){openId=null;if(editing?.id===c.id)editing=null}};
+    return el('li',{},d)}):[el('li',{className:'empty',textContent:cards.length?'沒有符合的名片。':'還沒有名片。按上方「掃描名片」，或匯入 CSV。'})]));
+}
+$('q').oninput=draw;
+$('onlyCheck').onclick=()=>{only=!only;$('onlyCheck').setAttribute('aria-pressed',only);draw()};
+
+/* ---------- CSV ---------- */
+$('csv').onclick=()=>{
+  const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},t=new Date(),p=n=>String(n).padStart(2,'0');
+  const u=URL.createObjectURL(new Blob(['\ufeff'+[head,...show().map(c=>F.map(([k])=>c[k]))].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
+  el('a',{href:u,download:`名片資料庫_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}.csv`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+function parse(t){const R=[];let r=[],v='',q=false;t=t.replace(/^\ufeff/,'');
+  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}
+    else if(c==='"')q=true;else if(c===','){r.push(v);v=''}else if(c==='\n'){r.push(v);R.push(r);r=[];v=''}else if(c!=='\r')v+=c}
+  if(v||r.length){r.push(v);R.push(r)}return R}
+$('imp').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||busy)return;
+  const R=parse(await f.text()),col=(R.shift()||[]).map(h=>head.indexOf(h.trim()));
+  if(!col.includes(0)||!col.includes(2)){say('CSV 的第一列要有「姓名」和「公司／單位」欄位。',1);return}
+  const items=R.map(r=>{const o={};r.forEach((v,j)=>{if(col[j]>=0)o[F[col[j]][0]]=v.replace(/^'(?=[=+\-@])/,'')});return o}).filter(o=>o.name||o.company);
+  if(!items.length){say('CSV 裡沒有名片資料。',1);return}
+  busy=true;try{for(let i=0;i<items.length;i+=100){say(`匯入中（${i}／${items.length}）…`);cards=(await api('cardSave',{items:items.slice(i,i+100).map(merge)})).cards}say(`已匯入 ${items.length} 張名片。`)}catch(x){fail(x)}
+  busy=false;if(user)draw()};
+addEventListener('beforeunload',e=>{if(drafts.length)e.preventDefault()});
+
+const saved=store.get();if(exp(saved)>Date.now()+60000)onToken(saved);
+init();
+}</script></body></html>

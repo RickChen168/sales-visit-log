@@ -62,3 +62,11 @@ GitHub Pages (index.html) ──Google 登入 ID token──▶ Apps Script (app
 - 收件人：記錄上的帳號 Email；沒有就用業務姓名對照「帳號」分頁；都找不到就寄給提醒副本。
 - 在「設定」分頁可改天數、副本，或把「提醒開關」改成「關」暫停。
 - Apps Script 編輯器執行 `previewStaleReminders` 可以先預覽（只寄給提醒副本）。
+
+## 名片資料庫（/cards/）
+
+- 網址：https://rickchen168.github.io/sales-visit-log/cards/ 。用公司 Google 帳號登入，手機登入後會直接開啟鏡頭，拍照辨識、核對後存入。
+- 權限：`@reas.com.tw` 帳號，而且在「帳號」分頁身份別是「睿思智慧」。經銷商不能使用。
+- 資料在試算表「名片」分頁（第一次使用時自動建立）。聯絡人資料不可放進這個公開 repo。
+- 辨識使用指令碼屬性的 `ANTHROPIC_API_KEY`；沒有時改用 `GEMINI_API_KEY`。照片只用來辨識，不保存。
+- 可匯出、匯入 CSV；同一人（相同手機、姓名＋Email 或姓名＋公司）會更新原本那筆。
