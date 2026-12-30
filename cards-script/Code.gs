@@ -3,6 +3,8 @@
  * 綁在試算表「名片資料庫」。安裝方式見 ../cards/README.md。
  * - 「名片」分頁：名片資料。
  * - 「帳號」分頁：可以登入的公司帳號（Email｜姓名）。
+ *
+ * @OnlyCurrentDoc
  */
 
 // 與頁面使用同一個 OAuth 用戶端 ID，只用來驗證 Google 登入
