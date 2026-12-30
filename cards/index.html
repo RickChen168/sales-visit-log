@@ -127,7 +127,7 @@ async function api(action,extra){
   const o=await r.json().catch(()=>null);if(!o)throw{error:'bad_response'};if(!o.ok)throw o;return o;
 }
 function fail(e){if(/^auth_/.test(e?.error||''))leave();say(why(e),1)}
-function leave(){run++;all=[];view='mine';
+function leave(){run++;camWanted=false;all=[];view='mine';
    // 登入過期時保留還沒存的辨識結果
   token='';user=null;cards=[];store.set('');camStop();$('list').replaceChildren();
   $('gsi').hidden=false;for(const i of['who','scanBox','main','review'])$(i).hidden=true;$('lead').textContent=`請用公司 Google 帳號（@${DOMAIN}）登入。`;
@@ -139,7 +139,6 @@ async function onToken(t){
   say('');$('who').hidden=false;$('who').firstElementChild.textContent=user.name;
   $('lead').textContent='拍下名片，核對後存入。一張照片最多放 6 張。'+(user.admin?'「全部名片」只有管理者看得到。':'這裡只顯示你自己新增的名片，管理者可以檢視全部名片。');
   $('scanBox').hidden=$('main').hidden=false;$('tabs').hidden=!user.admin;setView(user.admin?'all':'mine');drawDrafts();
-  if(!drafts.length&&matchMedia('(pointer:coarse)').matches)camStart(false);
 }
 const exp=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000||0}catch(e){return 0}};
 function outside(){ // App 內建瀏覽器：不顯示登不進去的按鈕，改給開啟方式
