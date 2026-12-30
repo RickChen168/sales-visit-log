@@ -125,8 +125,8 @@ function detail(c){
   R.append(b);return el('div',{className:'body'},el('div',{},el('h3',{textContent:'名片資訊'}),L),R);
 }
 function draw(){
-  const r=show(),hi=cards.filter(c=>c.analysis?.score>=80).length;
-  $('sum').replaceChildren(...[[cards.length,'張名片'],[new Set(cards.map(c=>c.createdBy)).size,'個帳號'],[hi,'張匹配度 80 以上'],[todo().length,'張待分析']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
+  const r=show(),hi=cards.filter(c=>c.analysis?.score>=60).length;
+  $('sum').replaceChildren(...[[cards.length,'張名片'],[new Set(cards.map(c=>c.createdBy)).size,'個帳號'],[hi,'張匹配度 60 以上'],[todo().length,'張待分析']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   $('count').textContent=r.length===cards.length?`共 ${cards.length} 張`:`符合 ${r.length} 張，共 ${cards.length} 張`;
   $('list').replaceChildren(...(r.length?r.map(c=>{const a=c.analysis;
     const d=el('details',{open:openId===c.id}),s=el('summary',{},el('span',{},el('b',{textContent:c.name||c.company}),el('br'),el('small',{textContent:[c.name?c.company:'',c.title].filter(Boolean).join('　')})),
