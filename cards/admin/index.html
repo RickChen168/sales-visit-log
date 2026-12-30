@@ -98,7 +98,7 @@ async function onToken(t){
   token=t;$('gsi').hidden=true;say('驗證帳號並載入名片…');let o;
   try{o=await api('adminCards')}catch(e){leave();say(why(e),1);return}
   store.set(t);cards=o.cards;say('');$('who').hidden=false;$('who').firstElementChild.textContent=o.user.email;
-  $('lead').textContent='所有帳號新增的名片，以及 AI 產業分類、產品匹配度與銷售建議。';
+  $('lead').textContent='所有帳號新增的名片，以及 AI 產業分類、產品服務匹配度與銷售建議。';
   $('main').hidden=$('sum').hidden=false;opts(o.industries);draw();
   if(o.aiReady)analyze(todo().map(c=>c.id));else if(todo().length)say(ERR.no_ai_key(),1);
 }
@@ -124,7 +124,7 @@ function detail(c){
   L.append(el('dt',{textContent:'新增帳號'}),el('dd',{textContent:c.createdBy}),el('dt',{textContent:'新增時間'}),el('dd',{textContent:c.createdAt}));
   if(c.updatedAt!==c.createdAt)L.append(el('dt',{textContent:'更新時間'}),el('dd',{textContent:c.updatedAt}));
   const R=el('div'),a=c.analysis;
-  if(a){R.append(el('h3',{textContent:'產品匹配度'}),...a.products.map(p=>el('div',{className:'pr'},el('b',{textContent:p.name}),bar(p.score),el('p',{textContent:p.reason}))),
+  if(a){R.append(el('h3',{textContent:'產品服務匹配度'}),...a.products.map(p=>el('div',{className:'pr'},el('b',{textContent:p.name}),bar(p.score),el('p',{textContent:p.reason}))),
     el('h3',{textContent:'銷售建議'}),el('p',{className:'ad',textContent:a.advice}),el('p',{className:'ba',textContent:`判斷依據：${a.basis}（AI 依名片資訊推估，${a.analyzedAt} 分析）`}))}
   else R.append(el('p',{textContent:'尚未分析。'}));
   const b=el('button',{textContent:a?'重新分析':'開始分析'});
@@ -145,7 +145,7 @@ function draw(){
 $('q').oninput=draw;for(const i of['fInd','fUser','fScore','sort'])$(i).onchange=draw;
 $('csv').onclick=()=>{
   const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},t=new Date(),p=n=>String(n).padStart(2,'0');
-  const rows=[[...F.map(f=>f[1]),'新增帳號','新增時間','產業分類','匹配度','產品匹配','銷售建議','判斷依據'],...show().map(c=>{const a=c.analysis;return[...F.map(([k])=>c[k]),c.createdBy,c.createdAt,a?.industry,a?.score,(a?.products||[]).map(x=>`${x.name} ${x.score}：${x.reason}`).join('\n'),a?.advice,a?.basis]})];
+  const rows=[[...F.map(f=>f[1]),'新增帳號','新增時間','產業分類','匹配度','產品服務匹配','銷售建議','判斷依據'],...show().map(c=>{const a=c.analysis;return[...F.map(([k])=>c[k]),c.createdBy,c.createdAt,a?.industry,a?.score,(a?.products||[]).map(x=>`${x.name} ${x.score}：${x.reason}`).join('\n'),a?.advice,a?.basis]})];
   const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
   el('a',{href:u,download:`名片總表_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}.csv`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 const exp=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000||0}catch(e){return 0}};

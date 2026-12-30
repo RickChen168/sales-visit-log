@@ -247,7 +247,7 @@ async function reload(){
 const bar=n=>el('span',{className:'sc'},String(n),el('span',{className:'bg'},el('i',{style:`width:${Math.max(0,Math.min(100,+n||0))}%`})));
 function insight(c){
   const a=c.analysis,R=el('div'),b=el('button',{textContent:a?'重新分析':'開始分析'});
-  if(a)R.append(el('h3',{textContent:'產品匹配度'}),...a.products.map(p=>el('div',{className:'pr'},el('b',{textContent:p.name}),bar(p.score),el('p',{textContent:p.reason}))),el('h3',{textContent:'銷售建議'}),el('p',{className:'ad',textContent:a.advice}),el('p',{className:'ba',textContent:`判斷依據：${a.basis}（AI 依名片資訊推估，${a.analyzedAt} 分析）`}));
+  if(a)R.append(el('h3',{textContent:'產品服務匹配度'}),...a.products.map(p=>el('div',{className:'pr'},el('b',{textContent:p.name}),bar(p.score),el('p',{textContent:p.reason}))),el('h3',{textContent:'銷售建議'}),el('p',{className:'ad',textContent:a.advice}),el('p',{className:'ba',textContent:`判斷依據：${a.basis}（AI 依名片資訊推估，${a.analyzedAt} 分析）`}));
   else R.append(el('p',{textContent:'尚未分析。'}));
   b.onclick=async()=>{b.disabled=true;b.textContent='分析中…';try{const r=(await api('adminAnalyze',{ids:[c.id]})).analysis[c.id];if(!r)throw{error:'scan_unreadable'};c.analysis=r;draw()}catch(e){b.disabled=false;b.textContent='重新分析';fail(e)}};
   R.append(b);return R;
@@ -294,7 +294,7 @@ $('onlyCheck').onclick=()=>{only=!only;$('onlyCheck').setAttribute('aria-pressed
 /* ---------- CSV ---------- */
 $('csv').onclick=()=>{
   const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},t=new Date(),p=n=>String(n).padStart(2,'0');
-  const u=URL.createObjectURL(new Blob(['\ufeff'+[view==='all'?[...head,'新增帳號','新增時間','產業分類','匹配度','產品匹配','銷售建議','判斷依據']:head,...show().map(c=>{const a=c.analysis;return[...F.map(([k])=>c[k]),...(view==='all'?[c.createdBy,c.createdAt,a?.industry,a?.score,(a?.products||[]).map(x=>`${x.name} ${x.score}：${x.reason}`).join('\n'),a?.advice,a?.basis]:[])]})].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
+  const u=URL.createObjectURL(new Blob(['\ufeff'+[view==='all'?[...head,'新增帳號','新增時間','產業分類','匹配度','產品服務匹配','銷售建議','判斷依據']:head,...show().map(c=>{const a=c.analysis;return[...F.map(([k])=>c[k]),...(view==='all'?[c.createdBy,c.createdAt,a?.industry,a?.score,(a?.products||[]).map(x=>`${x.name} ${x.score}：${x.reason}`).join('\n'),a?.advice,a?.basis]:[])]})].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
   el('a',{href:u,download:`名片管理_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}.csv`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 function parse(t){const R=[];let r=[],v='',q=false;t=t.replace(/^\ufeff/,'');
   for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}
