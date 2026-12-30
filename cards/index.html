@@ -84,7 +84,7 @@ dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;margin:0}
 <p id="count">載入中…</p><ul id="list"></ul>
 </main>
 <script>{
-/* 與 ../index.html 使用同一個後端與 OAuth 用戶端 ID */
+/* 獨立後端：../cards-script/Code.gs。只有 OAuth 用戶端 ID 與 ../index.html 相同 */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxVK63k8FkfJiuT4fmzechyJKzq-c1PbCl-nzzHjbHpg61J56bPfVKz5Xxku0GsuwdS/exec';
 const GOOGLE_CLIENT_ID='90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.googleusercontent.com';
 const DOMAIN='reas.com.tw';
@@ -99,7 +99,7 @@ const same=d=>cards.find(c=>(d.email&&norm(d.email)===norm(c.email)&&norm(d.name
 const store={get(){try{return sessionStorage.getItem('idToken')||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem('idToken',v):sessionStorage.removeItem('idToken')}catch(e){}}};
 
 /* ---------- 後端與登入 ---------- */
-const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不在允許名單。請管理者把它加到試算表「帳號」分頁。`,card_forbidden:e=>`這個帳號（${e.email||''}）不能使用名片資料庫。限 @${DOMAIN} 公司帳號，且身份別是「睿思智慧」。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片資料庫的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
+const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不能使用。限 @${DOMAIN} 公司帳號，並由管理者加到試算表「名片資料庫」的「帳號」分頁。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片資料庫的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',no_ai_key:()=>'尚未設定 AI 辨識金鑰，請管理者在 Apps Script 的指令碼屬性新增。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
 const why=e=>(ERR[e?.error]||(()=>'連線失敗，請稍後再試。'))(e||{});
 async function api(action,extra){
   const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:token,...extra})});
