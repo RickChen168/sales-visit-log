@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>名片管理後台｜REAS 睿思智慧</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1a22);--ink:light-dark(#17384c,#e4eef3);--soft:light-dark(#5a7683,#9db3bf);--line:light-dark(#d6e3ea,#27404f);--field:light-dark(#f4f8fa,#14242e);--navy:#17384c;--accent:light-dark(#087fae,#3bb4ec);--on:light-dark(#ffffff,#062130);--bad:light-dark(#c8000e,#ff7a80);--warn:light-dark(#8a5f00,#f8c25a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.w{max-width:1000px;margin:auto;padding:0 max(16px,4vw)}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.main{background:var(--accent);color:var(--on);border-color:var(--accent)}button.bad{color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-height:44px}
+:focus-visible,.btn:focus-within{outline:3px solid #00a0e8;outline-offset:2px}
+.pick{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
+<style>
+header{background:var(--navy);color:#fff;padding:22px 0 0}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px}header p{margin:0;color:#c5d8e2}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.logo{background:#fff;border-radius:8px;padding:5px 9px;height:42px;width:auto;display:block}
+#who span{overflow:hidden;text-overflow:ellipsis}#who{font-size:14px;color:#c5d8e2;display:flex;align-items:center;gap:10px}#who button{flex:none;background:transparent;color:#fff;border-color:#6f93a6}
+#gsi{margin-top:20px;min-height:44px;color-scheme:light}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);height:6px;margin-top:26px}
+#msg{margin-top:14px;padding:12px 14px;border-radius:10px;background:#24506a}#msg.err{background:#fde4e5;color:#8f000a}
+#sum{display:flex;flex-wrap:wrap;gap:8px 34px;margin-top:18px}#sum div{font-size:14px;color:#c5d8e2}#sum b{display:block;font-size:30px;line-height:1.15;color:#fff}
+</style>
+<header><div class="w">
+<div class="top"><img class="logo" src="https://www.reas.com.tw/assets/reas-logo.webp" alt="REAS 睿思智慧" width="142" height="41"><div id="who" hidden><span></span><button id="logout">登出</button></div></div>
+<h1>名片管理後台</h1><p id="lead">限管理者帳號登入。</p>
+<div id="gsi"></div><div id="sum" hidden></div>
+<div id="msg" role="status" hidden></div>
+</div><div class="strip" aria-hidden="true"><i style="background:#00a0e8"></i><i style="background:#10a860"></i><i style="background:#f8b028"></i><i style="background:#e00010"></i></div></header>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:20px 0 12px}
+.bar input{flex:1 1 240px;width:auto}
+.bar [aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+#count{color:var(--soft);font-size:15px;margin:0 0 4px}
+#list{list-style:none;margin:0;padding:0 0 70px}
+#list>li{border-top:1px solid var(--line)}
+summary{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.9fr);gap:4px 18px;padding:14px 0;cursor:pointer;list-style:none;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary b{font-size:18px}summary small{font-size:14px;color:var(--soft)}
+.flag{color:var(--warn);font-size:14px;font-weight:600}
+.body{padding:0 0 18px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.body img{max-width:min(100%,420px);border-radius:10px;border:1px solid var(--line)}
+dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;margin:0}dt{color:var(--soft);font-size:15px}dd{margin:0;overflow-wrap:anywhere}dd a{color:var(--accent)}
+.empty{padding:40px 0;color:var(--soft)}
+@media(max-width:560px){summary{grid-template-columns:minmax(0,1fr)}}
+
+select{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);padding:8px 10px;max-width:100%}
+.bar select{flex:1 1 150px}
+summary{grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.1fr);align-items:center}
+.sc{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:8px;align-items:center;font-weight:700}
+.bg{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bg i{display:block;height:100%;background:var(--accent)}
+.body{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:26px}
+h3{font-size:17px;margin:0 0 10px}.pr{margin-bottom:12px}.pr p{margin:2px 0 0;font-size:15px;color:var(--soft)}
+.ad{white-space:pre-wrap;margin:0 0 12px}.ba{font-size:14px;color:var(--soft);margin:0 0 12px}
+@media(max-width:700px){summary{grid-template-columns:minmax(0,1fr);gap:5px}}
+</style>
+<main class="w" id="main" hidden>
+<div class="bar"><input id="q" type="search" placeholder="搜尋姓名、公司、職稱、電話、建議內容" aria-label="搜尋">
+<select id="fInd" aria-label="產業分類"></select><select id="fUser" aria-label="新增帳號"></select>
+<select id="fScore" aria-label="匹配度"><option value="">全部匹配度</option><option value="80">80 以上</option><option value="60">60 以上</option><option value="40">40 以上</option></select>
+<select id="sort" aria-label="排序"><option value="new">最新新增</option><option value="score">匹配度高到低</option><option value="company">公司名稱</option></select>
+<button id="csv">匯出 CSV</button></div>
+<p id="count"></p><ul id="list"></ul>
+</main>
+<script>{
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwJyu36HmBNA__VB-Jj3UMUhRUsj_ESlXb_f5g90YK60VrPXYiOEwP8woVxAzyjqvg7/exec';
+const GOOGLE_CLIENT_ID='90510015361-i0j9rj46coik3bepqsdburikqs4qvkfi.apps.googleusercontent.com';
+const F=[['name','姓名'],['nameEn','英文姓名'],['company','公司／單位'],['companyEn','公司英文名'],['dept','部門'],['title','職稱'],['mobile','手機'],['phone','電話'],['fax','傳真'],['email','Email'],['web','網站'],['taxId','統一編號'],['address','地址'],['tags','標籤'],['note','備註'],['check','待確認事項']];
+const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+let token='',cards=[],openId=null,run=0,n0=0;
+const say=(t,err)=>{$('msg').hidden=!t;$('msg').className=err?'err':'';$('msg').textContent=t||''};
+const norm=s=>String(s||'').replace(/\s/g,'').toLowerCase();
+const store={get(){try{return sessionStorage.getItem('idToken')||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem('idToken',v):sessionStorage.removeItem('idToken')}catch(e){}}};
+const ERR={admin_only:e=>`這個帳號（${e.email||''}）不是管理者，不能進入後台。請切換管理者帳號再登入。`,not_allowed:e=>`這個帳號（${e.email||''}）不能使用。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'後端還沒有更新，請部署新版 Code.gs。',llm_error:()=>'AI 分析服務沒有回應，請稍後再試。',scan_unreadable:()=>'AI 分析結果不完整，請再試一次。',no_ai_key:()=>'尚未設定 AI 金鑰，無法分析。',not_found:()=>'這張名片已被刪除，請重新整理。'};
+const why=e=>(ERR[e?.error]||(()=>'連線失敗，請稍後再試。'))(e||{});
+async function api(action,extra){
+  const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:token,...extra})});
+  const o=await r.json().catch(()=>null);if(!o)throw{error:'bad_response'};if(!o.ok)throw o;return o;
+}
+function leave(){run++;token='';cards=[];store.set('');$('list').replaceChildren();$('sum').replaceChildren();$('gsi').hidden=false;for(const i of['who','main','sum'])$(i).hidden=true;$('lead').textContent='限管理者帳號登入。';try{google.accounts.id.disableAutoSelect()}catch(e){}}
+$('logout').onclick=()=>{leave();say('')};
+const todo=()=>cards.filter(c=>!c.analysis||c.analysis.stale);
+async function onToken(t){
+  token=t;$('gsi').hidden=true;say('驗證帳號並載入名片…');let o;
+  try{o=await api('adminCards')}catch(e){leave();say(why(e),1);return}
+  store.set(t);cards=o.cards;say('');$('who').hidden=false;$('who').firstElementChild.textContent=o.user.email;
+  $('lead').textContent='所有帳號新增的名片，以及 AI 產業分類、產品匹配度與銷售建議。';
+  $('main').hidden=$('sum').hidden=false;opts(o.industries);draw();
+  if(o.aiReady)analyze(todo().map(c=>c.id));else if(todo().length)say(ERR.no_ai_key(),1);
+}
+async function analyze(ids){ // 每次 3 張、同時 2 組，一張只分析一次
+  if(!ids.length)return;const me=++run,q=[];for(let i=0;i<ids.length;i+=3)q.push(ids.slice(i,i+3));
+  let done=0,err=null,miss=0;const prog=()=>say(`AI 分析中（${done}／${ids.length}），每張約需 10 秒，可以先查看其他名片…`);prog();
+  const work=async()=>{while(q.length&&!err&&me===run){const g=q.shift();
+    try{const a=(await api('adminAnalyze',{ids:g})).analysis;if(me!==run)return;for(const c of cards)if(a[c.id])c.analysis=a[c.id];miss+=g.filter(i=>!a[i]).length;done+=g.length;prog();draw()}catch(e){err=e}}};
+  await Promise.all([work(),work()]);if(me!==run)return;
+  if(err){if(/^auth_/.test(err.error||''))leave();say(why(err)+(done?`已完成 ${done} 張，重新整理會接著分析。`:''),1)}
+  else say(miss?`有 ${miss} 張沒有分析成功，重新整理會再試一次。`:'',!!miss);
+}
+function opts(ind){
+  $('fInd').replaceChildren(new Option('全部產業',''),...ind.map(x=>new Option(x,x)));
+  $('fUser').replaceChildren(new Option('全部帳號',''),...[...new Set(cards.map(c=>c.createdBy))].sort().map(x=>new Option(x,x)));
+}
+const show=()=>{const q=norm($('q').value),i=$('fInd').value,u=$('fUser').value,s=+$('fScore').value,o=$('sort').value,sc=c=>c.analysis?c.analysis.score:-1;
+  return cards.filter(c=>(!i||c.analysis?.industry===i)&&(!u||c.createdBy===u)&&(!s||sc(c)>=s)&&(!q||F.some(([k])=>norm(c[k]).includes(q))||norm(c.createdBy).includes(q)||norm(c.analysis?.advice).includes(q)||(c.analysis?.products||[]).some(p=>norm(p.name).includes(q))))
+    .sort((a,b)=>(o==='score'?sc(b)-sc(a):o==='company'?String(a.company).localeCompare(String(b.company),'zh-Hant'):0)||String(b.createdAt).localeCompare(String(a.createdAt)))};
+const bar=n=>el('span',{className:'sc'},String(n),el('span',{className:'bg'},el('i',{style:`width:${Math.max(0,Math.min(100,+n||0))}%`})));
+function detail(c){
+  const L=el('dl');for(const[k,l]of F)if(c[k])L.append(el('dt',{textContent:l}),el('dd',{textContent:c[k]}));
+  L.append(el('dt',{textContent:'新增帳號'}),el('dd',{textContent:c.createdBy}),el('dt',{textContent:'新增時間'}),el('dd',{textContent:c.createdAt}));
+  if(c.updatedAt!==c.createdAt)L.append(el('dt',{textContent:'更新時間'}),el('dd',{textContent:c.updatedAt}));
+  const R=el('div'),a=c.analysis;
+  if(a){R.append(el('h3',{textContent:'產品匹配度'}),...a.products.map(p=>el('div',{className:'pr'},el('b',{textContent:p.name}),bar(p.score),el('p',{textContent:p.reason}))),
+    el('h3',{textContent:'銷售建議'}),el('p',{className:'ad',textContent:a.advice}),el('p',{className:'ba',textContent:`判斷依據：${a.basis}（AI 依名片資訊推估，${a.analyzedAt} 分析）`}))}
+  else R.append(el('p',{textContent:'尚未分析。'}));
+  const b=el('button',{textContent:a?'重新分析':'開始分析'});
+  b.onclick=async()=>{b.disabled=true;b.textContent='分析中…';try{const r=(await api('adminAnalyze',{ids:[c.id]})).analysis[c.id];if(!r)throw{error:'scan_unreadable'};c.analysis=r;draw()}catch(e){b.disabled=false;b.textContent='重新分析';if(/^auth_/.test(e?.error||''))leave();say(why(e),1)}};
+  R.append(b);return el('div',{className:'body'},el('div',{},el('h3',{textContent:'名片資訊'}),L),R);
+}
+function draw(){
+  const r=show(),hi=cards.filter(c=>c.analysis?.score>=80).length;
+  $('sum').replaceChildren(...[[cards.length,'張名片'],[new Set(cards.map(c=>c.createdBy)).size,'個帳號'],[hi,'張匹配度 80 以上'],[todo().length,'張待分析']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
+  $('count').textContent=r.length===cards.length?`共 ${cards.length} 張`:`符合 ${r.length} 張，共 ${cards.length} 張`;
+  $('list').replaceChildren(...(r.length?r.map(c=>{const a=c.analysis;
+    const d=el('details',{open:openId===c.id}),s=el('summary',{},el('span',{},el('b',{textContent:c.name||c.company}),el('br'),el('small',{textContent:[c.name?c.company:'',c.title].filter(Boolean).join('　')})),
+      el('span',{textContent:a?a.industry:'待分析'}),el('span',{},...(a?[bar(a.score),el('small',{textContent:a.products[0]?.name||''})]:['—'])),el('small',{},c.createdBy.split('@')[0],el('br'),c.createdAt));
+    d.append(s);if(d.open)d.append(detail(c));
+    d.ontoggle=()=>{if(d.open){openId=c.id;if(!d.children[1])d.append(detail(c))}else if(openId===c.id)openId=null};return el('li',{},d)})
+    :[el('li',{className:'empty',textContent:cards.length?'沒有符合的名片。':'還沒有人新增名片。'})]));
+}
+$('q').oninput=draw;for(const i of['fInd','fUser','fScore','sort'])$(i).onchange=draw;
+$('csv').onclick=()=>{
+  const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},t=new Date(),p=n=>String(n).padStart(2,'0');
+  const rows=[[...F.map(f=>f[1]),'新增帳號','新增時間','產業分類','匹配度','產品匹配','銷售建議','判斷依據'],...show().map(c=>{const a=c.analysis;return[...F.map(([k])=>c[k]),c.createdBy,c.createdAt,a?.industry,a?.score,(a?.products||[]).map(x=>`${x.name} ${x.score}：${x.reason}`).join('\n'),a?.advice,a?.basis]})];
+  const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
+  el('a',{href:u,download:`名片總表_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}.csv`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+const exp=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp*1000||0}catch(e){return 0}};
+function init(){
+  if(!window.google?.accounts?.id){if(++n0===50)say('Google 登入載入較慢，請檢查網路或重新整理頁面。',1);setTimeout(init,200);return}
+  if(n0>=50)say('');
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:r=>onToken(r.credential),auto_select:true,hd:'reas.com.tw'});
+  google.accounts.id.renderButton($('gsi'),{theme:'outline',size:'large',text:'signin_with',locale:'zh-TW'});
+  if(!token)google.accounts.id.prompt();
+}
+const saved=store.get();if(exp(saved)>Date.now()+60000)onToken(saved);
+init();
+}</script></body></html>

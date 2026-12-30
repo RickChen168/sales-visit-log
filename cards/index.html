@@ -99,7 +99,7 @@ const same=d=>cards.find(c=>(d.email&&norm(d.email)===norm(c.email)&&norm(d.name
 const store={get(){try{return sessionStorage.getItem('idToken')||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem('idToken',v):sessionStorage.removeItem('idToken')}catch(e){}}};
 
 /* ---------- 後端與登入 ---------- */
-const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不能使用。限 @${DOMAIN} 公司帳號，並由管理者加到試算表「名片資料庫」的「帳號」分頁。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片資料庫的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',no_ai_key:()=>'尚未設定 AI 辨識金鑰，請管理者在 Apps Script 的指令碼屬性新增。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
+const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不能使用。請改用 @${DOMAIN} 的公司 Google 帳號。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片資料庫的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',no_ai_key:()=>'尚未設定 AI 辨識金鑰，請管理者在 Apps Script 的指令碼屬性新增。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
 const why=e=>(ERR[e?.error]||(()=>'連線失敗，請稍後再試。'))(e||{});
 async function api(action,extra){
   const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:token,...extra})});
@@ -115,7 +115,7 @@ async function onToken(t){
   token=t;$('gsi').hidden=true;say('驗證帳號並載入名片…');
   try{const o=await api('cards');user=o.user;cards=o.cards;store.set(t)}catch(e){leave();say(why(e),1);return}
   say('');$('who').hidden=false;$('who').firstElementChild.textContent=user.name;
-  $('lead').textContent='拍下名片，核對後存入。一張照片可以放多張名片，建議一次不超過 6 張。';
+  $('lead').textContent='拍下名片，核對後存入。一張照片最多放 6 張。這裡只顯示你自己新增的名片，管理者可以檢視全部名片。';
   $('scanBox').hidden=$('main').hidden=false;draw();drawDrafts();
   if(!drafts.length&&matchMedia('(pointer:coarse)').matches)camStart(false);
 }
@@ -177,7 +177,7 @@ function drawDrafts(){
   $('review').hidden=!drafts.length||!user;
   $('drafts').replaceChildren(...drafts.map(x=>{
     const box=el('div',{className:'draft'}),dup=same(x.d);
-    if(dup)box.append(el('p',{className:'warn',textContent:`資料庫已有「${dup.name}／${dup.company}」。存入時會更新該筆，空白欄位保留原值。`}));
+    if(dup)box.append(el('p',{className:'warn',textContent:`你已經存過「${dup.name}／${dup.company}」。存入時會更新該筆，空白欄位保留原值。`}));
     if(x.d.check)box.append(el('p',{className:'warn',textContent:'待確認：'+x.d.check}));
     box.append(form(x.d,x.key,(k,v)=>{x.d[k]=v}));
     const rm=el('button',{className:'bad',textContent:'捨棄這張'});rm.onclick=()=>{drafts=drafts.filter(y=>y!==x);drawDrafts()};
