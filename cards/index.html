@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<title>名片資料庫｜REAS 睿思智慧</title>
+<title>名片管理 App｜REAS 睿思智慧</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
@@ -42,7 +42,7 @@ header p{margin:0;color:#c5d8e2}
 </style>
 <header><div class="w">
 <div class="top"><img class="logo" src="https://www.reas.com.tw/assets/reas-logo.webp" alt="REAS 睿思智慧" width="142" height="41"><div id="who" hidden><span></span><button id="logout">登出</button></div></div>
-<h1>名片資料庫</h1><p id="lead">請用公司 Google 帳號（@reas.com.tw）登入。</p>
+<h1>名片管理 App</h1><p id="lead">請用公司 Google 帳號（@reas.com.tw）登入。</p>
 <div id="gsi"></div>
 <div id="live" hidden><video id="video" playsinline muted autoplay></video><div class="row"><button class="shot" id="shot">拍照辨識</button><button id="camOff">關閉鏡頭</button></div></div>
 <div class="scan" hidden id="scanBox">
@@ -99,7 +99,7 @@ const same=d=>cards.find(c=>(d.email&&norm(d.email)===norm(c.email)&&norm(d.name
 const store={get(){try{return sessionStorage.getItem('idToken')||''}catch(e){return''}},set(v){try{v?sessionStorage.setItem('idToken',v):sessionStorage.removeItem('idToken')}catch(e){}}};
 
 /* ---------- 後端與登入 ---------- */
-const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不能使用。請改用 @${DOMAIN} 的公司 Google 帳號。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片資料庫的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',no_ai_key:()=>'尚未設定 AI 辨識金鑰，請管理者在 Apps Script 的指令碼屬性新增。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
+const ERR={not_allowed:e=>`這個帳號（${e.email||''}）不能使用。請改用 @${DOMAIN} 的公司 Google 帳號。`,auth_expired:()=>'登入已過期，請重新登入。',auth_invalid:()=>'登入驗證失敗，請重新登入。',auth_required:()=>'請先登入。',unknown_action:()=>'名片管理 App的後端還沒有更新，請管理者部署新版 Code.gs。',not_found:()=>'這張名片已被刪除，請重新整理頁面。',llm_error:()=>'AI 辨識服務沒有回應，請稍後再試。',no_ai_key:()=>'尚未設定 AI 辨識金鑰，請管理者在 Apps Script 的指令碼屬性新增。',scan_unreadable:()=>'辨識結果不完整。請減少一次拍的張數再試。',bad_image:()=>'無法讀取這張照片，請換一張 JPG 或 PNG。'};
 const why=e=>(ERR[e?.error]||(()=>'連線失敗，請稍後再試。'))(e||{});
 async function api(action,extra){
   const r=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,idToken:token,...extra})});
@@ -237,7 +237,7 @@ $('onlyCheck').onclick=()=>{only=!only;$('onlyCheck').setAttribute('aria-pressed
 $('csv').onclick=()=>{
   const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},t=new Date(),p=n=>String(n).padStart(2,'0');
   const u=URL.createObjectURL(new Blob(['\ufeff'+[head,...show().map(c=>F.map(([k])=>c[k]))].map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
-  el('a',{href:u,download:`名片資料庫_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}.csv`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+  el('a',{href:u,download:`名片管理_${t.getFullYear()}${p(t.getMonth()+1)}${p(t.getDate())}.csv`}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)};
 function parse(t){const R=[];let r=[],v='',q=false;t=t.replace(/^\ufeff/,'');
   for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){v+='"';i++}else q=false}else v+=c}
     else if(c==='"')q=true;else if(c===','){r.push(v);v=''}else if(c==='\n'){r.push(v);R.push(r);r=[];v=''}else if(c!=='\r')v+=c}
